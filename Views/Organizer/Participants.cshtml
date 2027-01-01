@@ -1,0 +1,57 @@
+@model Trip
+@{
+    ViewData["Title"] = "Peserta " + Model.Title;
+    var list = Model.Participants.OrderBy(p => p.Status != ParticipantStatus.Menunggu).ThenBy(p => p.JoinedAt).ToList();
+}
+
+<section class="page-hero">
+    <div class="container page-hero-row">
+        <div>
+            <h1>@Model.Title</h1>
+            <p>@Model.Destination?.Name · @Model.DateRange() · <strong>@Model.AcceptedCount/@Model.Quota</strong> diterima, sisa @Model.RemainingQuota kursi</p>
+        </div>
+        <a class="btn btn-light" asp-action="Index">Kembali</a>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container">
+        @if (list.Any())
+        {
+            <div class="table-wrap">
+                <table class="data">
+                    <thead><tr><th>Peserta</th><th>Catatan</th><th>Daftar</th><th>Status</th><th>Aksi</th></tr></thead>
+                    <tbody>
+                    @foreach (var p in list)
+                    {
+                        <tr>
+                            <td data-label="Peserta"><strong>@p.User.DisplayName()</strong><small class="muted" style="display:block">@p.User?.Email</small></td>
+                            <td data-label="Catatan">@(string.IsNullOrEmpty(p.Note) ? "—" : p.Note)</td>
+                            <td data-label="Daftar">@p.JoinedAt.ShortDate()</td>
+                            <td data-label="Status"><span class="badge @p.Status.Css()">@p.Status</span></td>
+                            <td data-label="Aksi">
+                                <div class="actions">
+                                    @if (p.Status == ParticipantStatus.Menunggu)
+                                    {
+                                        <form asp-action="Decide" asp-route-id="@Model.TripId" method="post"><input type="hidden" name="userId" value="@p.UserId" /><input type="hidden" name="accept" value="true" /><button class="btn btn-green btn-sm" type="submit">Terima</button></form>
+                                        <form asp-action="Decide" asp-route-id="@Model.TripId" method="post" data-confirm="Tolak @p.User.DisplayName() dari trip ini?" data-confirm-title="Tolak peserta" data-confirm-ok="Tolak" data-danger><input type="hidden" name="userId" value="@p.UserId" /><input type="hidden" name="accept" value="false" /><button class="btn btn-danger btn-sm" type="submit">Tolak</button></form>
+                                    }
+                                    else if (p.Status == ParticipantStatus.Diterima)
+                                    {
+                                        <form asp-action="Decide" asp-route-id="@Model.TripId" method="post" data-confirm="Keluarkan @p.User.DisplayName() dari trip?" data-confirm-title="Keluarkan peserta" data-confirm-ok="Keluarkan" data-danger><input type="hidden" name="userId" value="@p.UserId" /><input type="hidden" name="accept" value="false" /><button class="btn btn-danger btn-sm" type="submit">Keluarkan</button></form>
+                                    }
+                                    else { <span class="muted">—</span> }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="empty"><partial name="_Icon" model='"users"' /><h3>Belum ada pendaftar</h3><p class="muted">Bagikan link trip ini ke calon peserta.</p></div>
+        }
+    </div>
+</section>

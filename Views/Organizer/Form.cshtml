@@ -1,0 +1,73 @@
+@model Trip
+@{
+    var isEdit = Model.TripId > 0;
+    ViewData["Title"] = isEdit ? "Edit Trip" : "Buat Trip";
+    var destinations = ViewBag.Destinations as List<Destination> ?? new();
+}
+
+<section class="auth">
+    <div class="auth-card form-card">
+        <h1>@(isEdit ? "Edit Open Trip" : "Buat Open Trip")</h1>
+
+        <div asp-validation-summary="ModelOnly" class="alert alert-error" role="alert"></div>
+
+        <form asp-action="@(isEdit ? "Edit" : "Create")" asp-route-id="@(isEdit ? Model.TripId : (int?)null)" method="post" novalidate>
+            <div class="form-grid">
+                <div class="field full">
+                    <label asp-for="DestinationId">Gunung tujuan</label>
+                    <select asp-for="DestinationId">
+                        <option value="0">Pilih gunung…</option>
+                        @foreach (var d in destinations) { <option value="@d.DestinationId">@d.Name</option> }
+                    </select>
+                    <span asp-validation-for="DestinationId" class="field-validation-error"></span>
+                </div>
+                <div class="field full">
+                    <label asp-for="Title">Judul trip</label>
+                    <input asp-for="Title" placeholder="Contoh: Open Trip Gede via Cibodas" />
+                    <span asp-validation-for="Title" class="field-validation-error"></span>
+                </div>
+                <div class="field">
+                    <label asp-for="StartDate">Tanggal berangkat</label>
+                    <input asp-for="StartDate" type="date" />
+                    <span asp-validation-for="StartDate" class="field-validation-error"></span>
+                </div>
+                <div class="field">
+                    <label asp-for="EndDate">Tanggal pulang</label>
+                    <input asp-for="EndDate" type="date" />
+                    <span asp-validation-for="EndDate" class="field-validation-error"></span>
+                </div>
+                <div class="field full">
+                    <label asp-for="MeetingPoint">Titik kumpul</label>
+                    <input asp-for="MeetingPoint" placeholder="Contoh: Basecamp Cibodas" />
+                    <span asp-validation-for="MeetingPoint" class="field-validation-error"></span>
+                </div>
+                <div class="field">
+                    <label asp-for="Quota">Kuota peserta</label>
+                    <input asp-for="Quota" type="number" min="1" max="200" />
+                    <span asp-validation-for="Quota" class="field-validation-error"></span>
+                </div>
+                <div class="field">
+                    <label asp-for="Price">Perkiraan biaya (Rp)</label>
+                    <input asp-for="Price" type="number" min="0" step="1000" value="@Model.Price?.ToString("0", System.Globalization.CultureInfo.InvariantCulture)" placeholder="Kosongkan jika belum pasti" />
+                    <span asp-validation-for="Price" class="field-validation-error"></span>
+                </div>
+                <div class="field full">
+                    <label asp-for="ContactWhatsapp">Nomor WhatsApp pengelola</label>
+                    <input asp-for="ContactWhatsapp" type="text" inputmode="tel" placeholder="081234567890" />
+                    <span class="hint">Hanya ditampilkan ke peserta yang sudah kamu terima.</span>
+                    <span asp-validation-for="ContactWhatsapp" class="field-validation-error"></span>
+                </div>
+                <div class="field full">
+                    <label asp-for="Description">Itinerary &amp; ketentuan</label>
+                    <textarea asp-for="Description" rows="6" maxlength="2000" placeholder="Hari 1: …&#10;Hari 2: …&#10;Sudah termasuk: …" data-counter="#desc-count"></textarea>
+                    <div class="counter" id="desc-count"></div>
+                    <span asp-validation-for="Description" class="field-validation-error"></span>
+                </div>
+            </div>
+            <div class="form-actions">
+                <a class="btn btn-light" asp-action="Index">Batal</a>
+                <button class="btn btn-brown" type="submit">@(isEdit ? "Simpan Perubahan" : "Terbitkan Trip")</button>
+            </div>
+        </form>
+    </div>
+</section>

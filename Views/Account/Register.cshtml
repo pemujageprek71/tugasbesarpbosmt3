@@ -1,12 +1,11 @@
 @model RegisterViewModel
 @{
-    ViewData["Title"] = "Daftar";
+    ViewData["Title"] = "Buat akun";
 }
 <section class="auth">
-    <div class="auth-card" data-reveal>
-        <p class="eyebrow">Akun baru</p>
-        <h1>Daftar</h1>
-        <p class="muted">Buat akun untuk mulai menjelajah gunung Jawa Barat.</p>
+    <div class="auth-card">
+        <h1>Buat akun</h1>
+        <p class="muted">Cukup email dan kata sandi.</p>
 
         <div asp-validation-summary="ModelOnly" class="alert alert-error" role="alert"></div>
 
@@ -27,7 +26,7 @@
                 <input asp-for="ConfirmPassword" autocomplete="new-password" />
                 <span asp-validation-for="ConfirmPassword" class="field-validation-error"></span>
             </div>
-            <button class="btn btn-brown btn-block" type="submit">Buat Akun</button>
+            <button class="btn btn-brown btn-block" type="submit">Buat akun</button>
         </form>
         <p class="auth-switch">Sudah punya akun? <a asp-action="Login">Masuk</a></p>
     </div>

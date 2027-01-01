@@ -47,4 +47,10 @@ public class Destination
 
     [ValidateNever] public ICollection<DestinationCategory> DestinationCategories { get; set; } = new List<DestinationCategory>();
     [ValidateNever] public ICollection<DestinationFacility> DestinationFacilities { get; set; } = new List<DestinationFacility>();
+    [ValidateNever] public ICollection<Review> Reviews { get; set; } = new List<Review>();
+    [ValidateNever] public ICollection<Trip> Trips { get; set; } = new List<Trip>();
+
+    // Rating hanya dari ulasan yang tampil
+    public int ReviewCount => Reviews.Count(r => r.IsVisible);
+    public double? AverageRating => ReviewCount == 0 ? null : Math.Round(Reviews.Where(r => r.IsVisible).Average(r => r.Rating), 1);
 }

@@ -1,0 +1,6 @@
+@model double
+@{
+    var r = Math.Clamp(Model, 0, 5);
+    var pct = (r / 5 * 100).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture);
+}
+<span class="stars" style="--pct:@(pct)%" role="img" aria-label="@r.ToString("0.#") dari 5 bintang">★★★★★</span>

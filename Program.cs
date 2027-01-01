@@ -1,8 +1,10 @@
 using TA_sem3.Data;
 using TA_sem3.Services;
+using TA_sem3.Services.Badges;
 using TA_sem3.Services.Filters;
 using TA_sem3.Services.Identity;
 using TA_sem3.Services.Interfaces;
+using TA_sem3.Services.Storage;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -35,6 +37,8 @@ builder.Services.AddControllersWithViews();
 builder.Services.AddScoped<IDestinationAction, DestinationActionService>();
 builder.Services.AddScoped<DestinationPropertyService>();
 builder.Services.AddSingleton<DestinationFilterDictionary>();
+builder.Services.AddScoped<IImageStorage, ImageStorageService>();
+builder.Services.AddSingleton<BadgeService>();
 
 var app = builder.Build();
 

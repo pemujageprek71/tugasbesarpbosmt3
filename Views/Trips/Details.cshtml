@@ -1,0 +1,106 @@
+@model Trip
+@{
+    ViewData["Title"] = Model.Title;
+    var userId = ViewBag.UserId as string;
+    var community = ViewBag.Organizer as string;
+    var me = Model.FindParticipant(userId);
+    var isOrganizer = Model.IsOrganizedBy(userId);
+    var accepted = Model.Participants.Where(p => p.Status == ParticipantStatus.Diterima).ToList();
+    var img = string.IsNullOrWhiteSpace(Model.Destination?.ImageUrl) ? Url.Content("~/images/hero-pegunungan.svg") : Model.Destination!.ImageUrl;
+    var filled = Model.Quota == 0 ? 0 : Math.Min(100, Model.AcceptedCount * 100 / Model.Quota);
+    var waText = $"Halo, saya tertarik dengan open trip \"{Model.Title}\" ({Model.DateRange()}) di Jelajah.";
+}
+
+<section class="detail-hero">
+    <img src="@img" alt="@Model.Destination?.Name" />
+    <div class="container">
+        <div class="chips"><span class="chip">Open Trip</span><span class="chip chip-status @Model.Status.Css()">@Model.Label()</span></div>
+        <h1>@Model.Title</h1>
+        <div class="meta hero-meta"><span>@Model.Destination?.Name</span><span>@Model.DateRange()</span></div>
+    </div>
+</section>
+
+<div class="container">
+    <nav class="crumbs" aria-label="Breadcrumb">
+        <a asp-controller="Home" asp-action="Index">Beranda</a><span>/</span><a asp-action="Index">Open Trip</a><span>/</span>@Model.Title
+    </nav>
+
+    <div class="detail-layout">
+        <div>
+            <div class="panel">
+                <h2>Itinerary</h2>
+                <p class="prewrap">@Model.Description</p>
+            </div>
+
+            <div class="panel">
+                <h2>Detail Trip</h2>
+                <div class="info-grid">
+                    <div class="info"><small>Gunung</small><strong><a asp-controller="Destinations" asp-action="Details" asp-route-id="@Model.DestinationId">@Model.Destination?.Name</a></strong></div>
+                    <div class="info"><small>Tanggal</small><strong>@Model.DateRange()</strong></div>
+                    <div class="info"><small>Titik kumpul</small><strong>@Model.MeetingPoint</strong></div>
+                    <div class="info"><small>Perkiraan biaya</small><strong>@Model.Price.Rupiah()</strong></div>
+                    <div class="info"><small>Pengelola</small><strong>@(community ?? Model.Organizer.DisplayName())</strong></div>
+                    <div class="info"><small>Kuota</small><strong>@Model.Quota orang</strong></div>
+                </div>
+                <p class="note">Pembayaran dan detail teknis disepakati langsung dengan pengelola. Jelajah tidak memproses pembayaran.</p>
+            </div>
+
+            <div class="panel">
+                <h2>Peserta (@accepted.Count)</h2>
+                @if (accepted.Any())
+                {
+                    <div class="people">@foreach (var p in accepted) { <span class="person"><span class="avatar">@p.User.DisplayName().Substring(0, 1).ToUpper()</span>@p.User.DisplayName()</span> }</div>
+                }
+                else { <p class="muted">Belum ada peserta yang diterima.</p> }
+            </div>
+        </div>
+
+        <aside class="side-sticky">
+            <div class="panel">
+                <h2>Ikut trip ini</h2>
+                <div class="quota quota-lg"><i><b style="width:@(filled)%"></b></i><span><strong>@Model.RemainingQuota</strong> kursi tersisa dari @Model.Quota</span></div>
+
+                @if (isOrganizer)
+                {
+                    <p class="muted">Kamu pengelola trip ini.</p>
+                    <a class="btn btn-brown btn-block" asp-controller="Organizer" asp-action="Participants" asp-route-id="@Model.TripId">Kelola Peserta</a>
+                }
+                else if (me != null && me.IsActive)
+                {
+                    <p>Status kamu: <span class="badge @me.Status.Css()">@me.Status</span></p>
+                    if (me.Status == ParticipantStatus.Diterima)
+                    {
+                        <a class="btn btn-green btn-block" href="@Model.ContactWhatsapp.WhatsappLink(waText)" target="_blank" rel="noopener">Chat pengelola di WhatsApp</a>
+                    }
+                    else { <p class="muted">Tunggu konfirmasi pengelola ya.</p> }
+                    <form asp-action="Leave" asp-route-id="@Model.TripId" method="post" style="margin-top:.6rem" data-confirm="Batal ikut trip ini?" data-confirm-title="Batal ikut" data-confirm-ok="Ya, batal" data-danger>
+                        <button class="btn btn-danger btn-block" type="submit">Batal Ikut</button>
+                    </form>
+                }
+                else if (me?.Status == ParticipantStatus.Ditolak)
+                {
+                    <p class="muted">Maaf, permintaanmu ditolak pengelola.</p>
+                }
+                else if (!Model.IsOpen)
+                {
+                    <p class="muted">Trip ini sudah tidak menerima peserta.</p>
+                }
+                else if (User.Identity?.IsAuthenticated != true)
+                {
+                    <a class="btn btn-brown btn-block" asp-controller="Account" asp-action="Login" asp-route-returnUrl="@Context.Request.Path">Masuk untuk ikut</a>
+                }
+                else
+                {
+                    <form asp-action="Join" asp-route-id="@Model.TripId" method="post">
+                        <div class="field" style="margin-bottom:.8rem">
+                            <label for="note">Catatan untuk pengelola <span class="muted">(opsional)</span></label>
+                            <textarea id="note" name="note" rows="3" maxlength="300" placeholder="Contoh: pertama kali naik gunung, ikut berdua"></textarea>
+                        </div>
+                        <button class="btn btn-brown btn-block" type="submit">Daftar ikut trip</button>
+                    </form>
+                }
+            </div>
+            <a class="btn btn-light btn-block" asp-action="Index">Semua open trip</a>
+        </aside>
+    </div>
+</div>

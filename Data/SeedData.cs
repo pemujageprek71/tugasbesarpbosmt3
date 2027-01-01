@@ -8,6 +8,9 @@ public static class SeedData
 {
     public const string AdminRole = "Admin";
     public const string UserRole = "User";
+    public const string OrganizerRole = "Pengelola";
+    public const string DemoOrganizerEmail = "pengelola@jelajahgunung.id";
+    public const string DemoOrganizerPassword = "Pengelola@123";
     public const string AdminEmail = "admin@jelajahgunung.id";
     public const string AdminPassword = "Admin@12345";   // GANTI setelah login pertama / sebelum deploy
 
@@ -19,7 +22,7 @@ public static class SeedData
         // ---- Role & akun admin ----
         var roles = sp.GetRequiredService<RoleManager<IdentityRole>>();
         var users = sp.GetRequiredService<UserManager<IdentityUser>>();
-        foreach (var role in new[] { AdminRole, UserRole })
+        foreach (var role in new[] { AdminRole, UserRole, OrganizerRole })
             if (!await roles.RoleExistsAsync(role))
                 await roles.CreateAsync(new IdentityRole(role));
 
@@ -86,6 +89,44 @@ public static class SeedData
                 Make("Gunung Ciremai", "Kuningan", 3078,
                     "Gunung tertinggi di Jawa Barat, berada di kawasan Taman Nasional Gunung Ciremai.",
                     "Hiking & Pendakian", "Camping"));
+            await db.SaveChangesAsync();
+        }
+
+        // ---- Akun pengelola & open trip contoh (untuk demo) ----
+        var organizer = await users.FindByEmailAsync(DemoOrganizerEmail);
+        if (organizer == null)
+        {
+            organizer = new IdentityUser { UserName = DemoOrganizerEmail, Email = DemoOrganizerEmail, EmailConfirmed = true };
+            var result = await users.CreateAsync(organizer, DemoOrganizerPassword);
+            if (!result.Succeeded) return;
+        }
+        if (!await users.IsInRoleAsync(organizer, OrganizerRole))
+            await users.AddToRoleAsync(organizer, OrganizerRole);
+
+        if (!await db.Trips.AnyAsync())
+        {
+            var gede = await db.Destinations.FirstOrDefaultAsync(d => d.Name == "Gunung Gede");
+            var papandayan = await db.Destinations.FirstOrDefaultAsync(d => d.Name == "Gunung Papandayan");
+            var start = DateTime.Today.AddDays(21);
+
+            if (gede != null)
+                db.Trips.Add(new Trip
+                {
+                    DestinationId = gede.DestinationId, OrganizerId = organizer.Id,
+                    Title = "Open Trip Gede via Cibodas – Suryakencana",
+                    Description = "Hari 1: kumpul, registrasi, naik ke Kandang Badak.\nHari 2: summit sunrise, turun via Alun-Alun Suryakencana.",
+                    StartDate = start, EndDate = start.AddDays(1), MeetingPoint = "Basecamp Cibodas",
+                    Quota = 12, Price = 450000, ContactWhatsapp = "081234567890"
+                });
+            if (papandayan != null)
+                db.Trips.Add(new Trip
+                {
+                    DestinationId = papandayan.DestinationId, OrganizerId = organizer.Id,
+                    Title = "Camping Ceria Pondok Saladah",
+                    Description = "Trip santai cocok untuk pemula: camping semalam di Pondok Saladah, pagi ke Hutan Mati dan Tegal Alun.",
+                    StartDate = start.AddDays(7), EndDate = start.AddDays(8), MeetingPoint = "Terminal Guntur, Garut",
+                    Quota = 15, Price = 300000, ContactWhatsapp = "081234567890"
+                });
             await db.SaveChangesAsync();
         }
     }

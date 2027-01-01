@@ -10,6 +10,17 @@ Cara menjalankan: lihat [SETUP.md](SETUP.md).
 - Katalog: cari nama, filter wilayah & aktivitas, pagination
 - Detail destinasi (kategori, fasilitas, tautan Google Maps, destinasi terkait)
 - Panel admin: dashboard statistik, tambah/edit destinasi, upload foto, aktif/nonaktifkan
+- Ulasan pengunjung: rating 1–5 bintang, komentar, foto, galeri pengunjung
+- Open trip: pengelola membuat jadwal trip, pengguna mendaftar, pengelola menerima/menolak peserta
+- Jejak Pendakian: wishlist, tanda "sudah pernah", total mdpl, badge pencapaian
+- Moderasi admin: sembunyikan/hapus ulasan, setujui pengajuan pengelola, batalkan trip
+
+## Peran pengguna
+| Peran | Bisa apa |
+|---|---|
+| User | Rating & foto, wishlist, ikut open trip, ajukan diri jadi pengelola |
+| Pengelola | Membuat & mengelola open trip serta pesertanya |
+| Admin | Kelola destinasi, moderasi ulasan, setujui pengelola, batalkan trip |
 
 ## Struktur
 | Folder | Isi |
@@ -30,6 +41,13 @@ Cara menjalankan: lihat [SETUP.md](SETUP.md).
 | Collection | `Services/Collections/DestinationCollection.cs` | Destinasi unggulan (beranda), statistik & urutan (dashboard) |
 | Dictionary + delegate | `Services/Filters/DestinationFilterDictionary.cs` | Filter wilayah & kategori di katalog |
 | Generic | `Services/Generic/GenericCollectionService.cs` (`GenericCollectionService<T>`, `PageResult<T>`) | Pagination katalog |
+| Abstract class + inheritance | `Models/UserContent.cs` → `Models/Review.cs` | Ulasan mewarisi pemilik, tanggal, status moderasi, dan override `Summary` |
+| Interface | `Models/IModeratable.cs`, `Services/Storage/IImageStorage.cs` | Moderasi admin; upload foto destinasi & ulasan lewat satu service |
+| Encapsulation + enum | `Models/Trip.cs`, `Models/TripParticipant.cs` (`TripStatus`, `ParticipantStatus`) | Kuota & status hanya berubah lewat `Join`, `Accept`, `Reject`, `ChangeStatus` |
+| Polymorphism | `Services/Badges/Badge.cs` (tiap badge override `IsEarned`) | Badge di halaman profil |
 
-## Akun admin awal
-`admin@jelajahgunung.id` / `Admin@12345` — ubah di `Data/SeedData.cs` sebelum deploy.
+## Akun awal (seed)
+- Admin: `admin@jelajahgunung.id` / `Admin@12345`
+- Pengelola demo: `pengelola@jelajahgunung.id` / `Pengelola@123` (punya 2 open trip contoh)
+
+Ubah di `Data/SeedData.cs` sebelum deploy.

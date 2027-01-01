@@ -1,18 +1,26 @@
 @model Destination
 @{
     ViewData["Title"] = Model.Name;
-    ViewData["Description"] = (Model.Description ?? "").Length > 150 ? Model.Description.Substring(0, 150) + "…" : Model.Description;
+    ViewData["Description"] = (Model.Description ?? "").Length > 150 ? Model.Description!.Substring(0, 150) + "…" : Model.Description;
     var idn = new System.Globalization.CultureInfo("id-ID");
-    var img = string.IsNullOrWhiteSpace(Model.ImageUrl) ? Url.Content("~/images/placeholder-gunung.svg") : Model.ImageUrl;
-    var height = (int?)Model.Height;
-    var price = (decimal?)Model.TicketPrice;
-    var cats = Model.DestinationCategories?.Select(x => x.Category?.CategoryName).Where(n => !string.IsNullOrEmpty(n)).ToList() ?? new List<string>();
-    var facs = Model.DestinationFacilities?.Select(x => x.Facility?.FacilityName).Where(n => !string.IsNullOrEmpty(n)).ToList() ?? new List<string>();
+    var img = string.IsNullOrWhiteSpace(Model.ImageUrl) ? Url.Content("~/images/hero-pegunungan.svg") : Model.ImageUrl;
+    var height = Model.Height;
+    var price = Model.TicketPrice;
+    var cats = Model.DestinationCategories.Select(x => x.Category?.CategoryName).Where(n => !string.IsNullOrEmpty(n)).ToList();
+    var facs = Model.DestinationFacilities.Select(x => x.Facility?.FacilityName).Where(n => !string.IsNullOrEmpty(n)).ToList();
     var related = ViewBag.Related as IEnumerable<Destination>;
+    var trips = ViewBag.Trips as List<Trip> ?? new();
+    var marks = ViewBag.Marks as List<MarkType> ?? new();
+    var myReview = ViewBag.MyReview as Review;
+    var reviews = Model.Reviews.Where(r => r.IsVisible).OrderByDescending(r => r.CreatedAt).ToList();
+    var photos = reviews.Where(r => !string.IsNullOrEmpty(r.PhotoUrl)).Take(12).ToList();
+    var avg = Model.AverageRating;
+    var signedIn = User.Identity?.IsAuthenticated == true;
+    var here = Context.Request.Path.Value;
     var mapsUrl = !string.IsNullOrWhiteSpace(Model.MapsUrl) && Model.MapsUrl.StartsWith("http", StringComparison.OrdinalIgnoreCase)
         ? Model.MapsUrl
         : "https://www.google.com/maps/search/?api=1&query=" + Uri.EscapeDataString(Model.Name + " " + Model.Region);
-    string Val(string s) => string.IsNullOrWhiteSpace(s) ? "Belum tersedia" : s;
+    string Val(string? s) => string.IsNullOrWhiteSpace(s) ? "Belum tersedia" : s;
 }
 
 <section class="detail-hero">
@@ -20,8 +28,10 @@
     <div class="container">
         <div class="chips">@foreach (var c in cats) { <span class="chip">@c</span> }</div>
         <h1>@Model.Name</h1>
-        <div class="meta"><partial name="_Icon" model='"pin"' /> @Model.Region, Jawa Barat
-            @if (height.HasValue && height > 0) { <span>&nbsp;·&nbsp;</span><partial name="_Icon" model='"mountain"' /> <span>± @height.Value.ToString("N0", idn) mdpl</span> }
+        <div class="meta hero-meta">
+            <span>@Model.Region, Jawa Barat</span>
+            @if (height is > 0) { <span>@height.Value.ToString("N0", idn) mdpl</span> }
+            @if (avg.HasValue) { <span><partial name="_Stars" model="avg.Value" /> @avg.Value.ToString("0.0", idn) dari @Model.ReviewCount ulasan</span> }
         </div>
     </div>
 </section>
@@ -34,17 +44,17 @@
     <div class="detail-layout">
         <div>
             <div class="panel">
-                <h2>Tentang Destinasi</h2>
+                <h2>Tentang gunung ini</h2>
                 <p>@Model.Description</p>
             </div>
 
             <div class="panel">
-                <h2>Informasi Kunjungan</h2>
+                <h2>Info kunjungan</h2>
                 <div class="info-grid">
                     <div class="info"><small>Wilayah</small><strong>@Val(Model.Region)</strong></div>
-                    <div class="info"><small>Ketinggian</small><strong>@(height.HasValue && height > 0 ? "± " + height.Value.ToString("N0", idn) + " mdpl" : "Belum tersedia")</strong></div>
-                    <div class="info"><small>Tingkat kesulitan</small><strong>@Val(Model.Difficulty?.ToString())</strong></div>
-                    <div class="info"><small>Harga tiket</small><strong>@(price.HasValue && price > 0 ? "Rp " + price.Value.ToString("N0", idn) : "Belum tersedia")</strong></div>
+                    <div class="info"><small>Ketinggian</small><strong>@(height is > 0 ? "± " + height.Value.ToString("N0", idn) + " mdpl" : "Belum tersedia")</strong></div>
+                    <div class="info"><small>Tingkat kesulitan</small><strong>@Val(Model.Difficulty)</strong></div>
+                    <div class="info"><small>Harga tiket</small><strong>@(price is > 0 ? "Rp " + price.Value.ToString("N0", idn) : "Belum tersedia")</strong></div>
                     <div class="info"><small>Jam operasional</small><strong>@Val(Model.OpeningHours)</strong></div>
                     <div class="info"><small>Alamat</small><strong>@Val(Model.Address)</strong></div>
                 </div>
@@ -59,22 +69,165 @@
                 }
                 else { <p class="muted">Data fasilitas belum tersedia.</p> }
             </div>
+
+            @if (photos.Any())
+            {
+                <div class="panel">
+                    <h2>Foto dari pendaki</h2>
+                    <div class="gallery">
+                        @foreach (var p in photos)
+                        {
+                            <a href="@p.PhotoUrl" data-lightbox data-caption="Foto oleh @p.User.DisplayName()"><img src="@p.PhotoUrl" alt="Foto pengunjung @Model.Name" loading="lazy" /></a>
+                        }
+                    </div>
+                </div>
+            }
+
+            <div class="panel" id="ulasan">
+                <div class="review-head">
+                    <div>
+                        <h2>Ulasan pendaki</h2>
+                        @if (avg.HasValue)
+                        {
+                            <div class="rating-big"><strong>@avg.Value.ToString("0.0", idn)</strong><div><partial name="_Stars" model="avg.Value" /><span class="muted">@Model.ReviewCount ulasan</span></div></div>
+                        }
+                        else { <p class="muted" style="margin:0">Belum ada ulasan. Jadilah yang pertama!</p> }
+                    </div>
+                    @if (avg.HasValue)
+                    {
+                        <div class="rating-bars">
+                            @for (var i = 5; i >= 1; i--)
+                            {
+                                var count = reviews.Count(r => r.Rating == i);
+                                var pct = reviews.Count == 0 ? 0 : count * 100 / reviews.Count;
+                                <div class="rating-bar"><span>@i★</span><i><b style="width:@(pct)%"></b></i><span>@count</span></div>
+                            }
+                        </div>
+                    }
+                </div>
+
+                @if (signedIn)
+                {
+                    <form class="review-form" asp-controller="Reviews" asp-action="Save" method="post" enctype="multipart/form-data">
+                        <input type="hidden" name="destinationId" value="@Model.DestinationId" />
+                        <p class="label">@(myReview == null ? "Tulis ulasanmu" : "Ubah ulasanmu")</p>
+                        <div class="star-input" role="radiogroup" aria-label="Rating">
+                            @for (var i = 5; i >= 1; i--)
+                            {
+                                <input type="radio" id="star@(i)" name="rating" value="@i" checked="@(myReview?.Rating == i)" required />
+                                <label for="star@(i)" title="@i bintang">★</label>
+                            }
+                        </div>
+                        <div class="field">
+                            <textarea name="comment" maxlength="1000" rows="3" placeholder="Ceritakan pengalamanmu: jalur, pemandangan, tips…" data-counter="#review-count">@myReview?.Comment</textarea>
+                            <div class="counter" id="review-count"></div>
+                        </div>
+                        <div class="review-actions">
+                            <label class="file-btn"><partial name="_Icon" model='"camera"' /> <span data-file-label>@(myReview?.PhotoUrl == null ? "Tambah foto" : "Ganti foto")</span><input type="file" name="photo" accept="image/jpeg,image/png,image/webp" data-file-input /></label>
+                            @if (myReview?.PhotoUrl != null)
+                            {
+                                <label class="switch"><input type="checkbox" name="removePhoto" value="true" /> Hapus foto lama</label>
+                            }
+                            <button class="btn btn-brown" type="submit">@(myReview == null ? "Kirim Ulasan" : "Simpan Perubahan")</button>
+                        </div>
+                        @if (myReview != null && !myReview.IsVisible)
+                        {
+                            <p class="note">Ulasanmu sedang disembunyikan admin karena melanggar ketentuan.</p>
+                        }
+                    </form>
+                }
+                else
+                {
+                    <div class="login-cta"><p>Pernah ke sini? Bagikan rating dan fotomu.</p><a class="btn btn-brown btn-sm" asp-controller="Account" asp-action="Login" asp-route-returnUrl="@(here + "#ulasan")">Masuk untuk menulis ulasan</a></div>
+                }
+
+                <div class="review-list">
+                    @foreach (var r in reviews)
+                    {
+                        <article class="review">
+                            <div class="review-top">
+                                <span class="avatar">@r.User.DisplayName().Substring(0, 1).ToUpper()</span>
+                                <div><strong>@r.User.DisplayName()</strong><small class="muted">@r.CreatedAt.ShortDate()@(r.UpdatedAt.HasValue ? " · diedit" : "")</small></div>
+                                <partial name="_Stars" model="(double)r.Rating" />
+                            </div>
+                            @if (!string.IsNullOrEmpty(r.Comment)) { <p>@r.Comment</p> }
+                            @if (!string.IsNullOrEmpty(r.PhotoUrl))
+                            {
+                                <a class="review-photo" href="@r.PhotoUrl" data-lightbox data-caption="Foto oleh @r.User.DisplayName()"><img src="@r.PhotoUrl" alt="Foto ulasan" loading="lazy" /></a>
+                            }
+                            @if (myReview?.ReviewId == r.ReviewId || User.IsInRole("Admin"))
+                            {
+                                <form asp-controller="Reviews" asp-action="Delete" asp-route-id="@r.ReviewId" method="post" data-confirm="Hapus ulasan ini? Tindakan ini tidak bisa dibatalkan." data-confirm-title="Hapus ulasan" data-confirm-ok="Hapus" data-danger>
+                                    <button class="link-danger" type="submit"><partial name="_Icon" model='"trash"' /> Hapus</button>
+                                </form>
+                            }
+                        </article>
+                    }
+                </div>
+            </div>
         </div>
 
         <aside class="side-sticky">
             <div class="panel">
                 <h2>Lokasi</h2>
                 <p class="muted">@Val(Model.Address)</p>
-                <a class="btn btn-brown btn-block" href="@mapsUrl" target="_blank" rel="noopener noreferrer"><partial name="_Icon" model='"pin"' /> Buka di Google Maps</a>
-                <a class="btn btn-light btn-block" style="margin-top:.6rem" asp-action="Index">← Kembali ke Katalog</a>
+                <a class="btn btn-brown btn-block" href="@mapsUrl" target="_blank" rel="noopener noreferrer">Buka di Google Maps</a>
             </div>
+
+            <div class="panel">
+                <h2>Catatan pendakianmu</h2>
+                @if (signedIn)
+                {
+                    var wished = marks.Contains(MarkType.Wishlist);
+                    var visited = marks.Contains(MarkType.Visited);
+                    <div class="mark-buttons">
+                        @if (!visited)
+                        {
+                            <form asp-controller="Marks" asp-action="Toggle" method="post">
+                                <input type="hidden" name="destinationId" value="@Model.DestinationId" /><input type="hidden" name="type" value="Wishlist" /><input type="hidden" name="returnUrl" value="@here" />
+                                <button class="btn btn-block @(wished ? "btn-brown" : "btn-outline")" type="submit">@(wished ? "Tersimpan di wishlist" : "Simpan ke wishlist")</button>
+                            </form>
+                        }
+                        <form asp-controller="Marks" asp-action="Toggle" method="post">
+                            <input type="hidden" name="destinationId" value="@Model.DestinationId" /><input type="hidden" name="type" value="Visited" /><input type="hidden" name="returnUrl" value="@here" />
+                            <button class="btn btn-block @(visited ? "btn-green" : "btn-outline")" type="submit">@(visited ? "Tercatat sudah pernah" : "Saya sudah pernah ke sini")</button>
+                        </form>
+                    </div>
+                    <a class="side-link" asp-controller="Profile" asp-action="Index">Lihat badge di profil</a>
+                }
+                else
+                {
+                    <p class="muted">Simpan gunung yang ingin kamu daki dan catat yang sudah pernah.</p>
+                    <a class="btn btn-outline btn-block" asp-controller="Account" asp-action="Login" asp-route-returnUrl="@here">Masuk dulu</a>
+                }
+            </div>
+
+            <div class="panel">
+                <h2>Open Trip</h2>
+                @if (trips.Any())
+                {
+                    <div class="mini-trips">
+                        @foreach (var t in trips)
+                        {
+                            <a class="mini-trip" asp-controller="Trips" asp-action="Details" asp-route-id="@t.TripId">
+                                <strong>@t.Title</strong>
+                                <span>@t.DateRange(), sisa @t.RemainingQuota kursi</span>
+                            </a>
+                        }
+                    </div>
+                }
+                else { <p class="muted">Belum ada open trip ke gunung ini.</p> }
+                <a class="side-link" asp-controller="Trips" asp-action="Index" asp-route-destinationId="@Model.DestinationId">Semua jadwal ke sini</a>
+            </div>
+
+            <a class="btn btn-light btn-block" asp-action="Index">Kembali ke katalog</a>
         </aside>
     </div>
 
     @if (related != null && related.Any())
     {
         <section class="section" style="padding-bottom:0">
-            <div class="section-head"><h2>Destinasi Lainnya</h2></div>
+            <div class="section-head"><h2>Gunung lain</h2></div>
             <div class="grid">@foreach (var d in related.Take(4)) { <partial name="_DestinationCard" model="d" /> }</div>
         </section>
     }

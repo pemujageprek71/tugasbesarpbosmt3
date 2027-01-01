@@ -3,6 +3,7 @@ using TA_sem3.Models;
 using TA_sem3.Services;
 using TA_sem3.Services.Collections;
 using TA_sem3.Services.Interfaces;
+using TA_sem3.Services.Storage;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -13,17 +14,16 @@ namespace TA_sem3.Controllers;
 public class AdminController : Controller
 {
     private const string Fields = "Name,Description,Height,Region,Address,TicketPrice,OpeningHours,ImageUrl,MapsUrl,Difficulty,IsActive";
-    private static readonly string[] AllowedExt = { ".jpg", ".jpeg", ".png", ".webp" };
 
     private readonly ApplicationDbContext _db;
-    private readonly IWebHostEnvironment _env;
+    private readonly IImageStorage _images;
     private readonly IDestinationAction _action;
     private readonly DestinationPropertyService _props;
 
-    public AdminController(ApplicationDbContext db, IWebHostEnvironment env, IDestinationAction action, DestinationPropertyService props)
+    public AdminController(ApplicationDbContext db, IImageStorage images, IDestinationAction action, DestinationPropertyService props)
     {
         _db = db;
-        _env = env;
+        _images = images;
         _action = action;
         _props = props;
     }
@@ -150,29 +150,7 @@ public class AdminController : Controller
             d.DestinationFacilities.Add(new DestinationFacility { FacilityId = id });
     }
 
-    private async Task<(string? path, string? error)> SaveImageAsync(IFormFile? file)
-    {
-        if (file == null || file.Length == 0) return (null, null);
+    private Task<(string? Url, string? Error)> SaveImageAsync(IFormFile? file) => _images.SaveAsync(file, "destinasi");
 
-        var ext = Path.GetExtension(file.FileName).ToLowerInvariant();
-        if (!AllowedExt.Contains(ext) || !file.ContentType.StartsWith("image/"))
-            return (null, "Format foto harus JPG, PNG, atau WebP.");
-        if (file.Length > 5 * 1024 * 1024)
-            return (null, "Ukuran foto maksimal 5 MB.");
-
-        var dir = Path.Combine(_env.WebRootPath, "images", "destinasi");
-        Directory.CreateDirectory(dir);
-        var name = $"{Guid.NewGuid():N}{ext}";
-        await using var fs = System.IO.File.Create(Path.Combine(dir, name));
-        await file.CopyToAsync(fs);
-        return ($"/images/destinasi/{name}", null);
-    }
-
-    private void DeleteUploadedImage(string? url)
-    {
-        if (url == null || !url.StartsWith("/images/destinasi/")) return;
-
-        var file = Path.Combine(_env.WebRootPath, url.TrimStart('/').Replace('/', Path.DirectorySeparatorChar));
-        if (System.IO.File.Exists(file)) System.IO.File.Delete(file);
-    }
+    private void DeleteUploadedImage(string? url) => _images.Delete(url);
 }

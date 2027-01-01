@@ -1,0 +1,110 @@
+@model ProfileViewModel
+@{
+    ViewData["Title"] = "Profil";
+    var idn = new System.Globalization.CultureInfo("id-ID");
+    var earned = Model.Badges.Count(b => b.Earned);
+    var req = Model.OrganizerRequest;
+}
+
+<section class="page-hero">
+    <div class="container profile-head">
+        <span class="avatar avatar-lg">@Model.Email.Substring(0, 1).ToUpper()</span>
+        <div>
+            <h1>@(Model.Email.Split('@')[0])</h1>
+            <p>@Model.Email</p>
+        </div>
+        <div class="profile-stats">
+            <div><strong>@Model.Visited.Count</strong><span>Gunung</span></div>
+            <div><strong>@Model.TotalHeight.ToString("N0", idn)</strong><span>Total mdpl</span></div>
+            <div><strong>@earned/@Model.Badges.Count</strong><span>Badge</span></div>
+        </div>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container">
+        <div class="panel">
+            <h2>Badge Pendakian</h2>
+            <div class="badge-grid">
+                @foreach (var b in Model.Badges)
+                {
+                    <div class="achv @(b.Earned ? "earned" : "")">
+                        <span class="achv-ico"><partial name="_Icon" model="b.Badge.Icon" /></span>
+                        <strong>@b.Badge.Name</strong>
+                        <small>@b.Badge.Description</small>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="profile-grid">
+            <div class="panel">
+                <h2>Sudah Pernah (@Model.Visited.Count)</h2>
+                @if (Model.Visited.Any())
+                {
+                    <ul class="plain-list">@foreach (var m in Model.Visited) { <li><a asp-controller="Destinations" asp-action="Details" asp-route-id="@m.DestinationId"><partial name="_Icon" model='"flag"' /> @m.Destination?.Name</a><span class="muted">@(m.Destination?.Height is > 0 ? m.Destination.Height.Value.ToString("N0", idn) + " mdpl" : "")</span></li> }</ul>
+                }
+                else { <p class="muted">Tandai gunung yang sudah kamu daki lewat tombol "Sudah pernah ke sini" di halaman gunung.</p> }
+            </div>
+
+            <div class="panel">
+                <h2>Wishlist (@Model.Wishlist.Count)</h2>
+                @if (Model.Wishlist.Any())
+                {
+                    <ul class="plain-list">@foreach (var m in Model.Wishlist) { <li><a asp-controller="Destinations" asp-action="Details" asp-route-id="@m.DestinationId"><partial name="_Icon" model='"heart"' /> @m.Destination?.Name</a><span class="muted">@m.Destination?.Region</span></li> }</ul>
+                }
+                else { <p class="muted">Belum ada gunung impian. <a asp-controller="Destinations" asp-action="Index">Cari di katalog</a></p> }
+            </div>
+
+            <div class="panel">
+                <h2>Trip Saya (@Model.Trips.Count)</h2>
+                @if (Model.Trips.Any())
+                {
+                    <ul class="plain-list">
+                        @foreach (var p in Model.Trips)
+                        {
+                            <li><a asp-controller="Trips" asp-action="Details" asp-route-id="@p.TripId"><partial name="_Icon" model='"calendar"' /> @p.Trip?.Title</a><span class="badge @p.Status.Css()">@p.Status</span></li>
+                        }
+                    </ul>
+                }
+                else { <p class="muted">Belum ikut trip. <a asp-controller="Trips" asp-action="Index">Lihat open trip</a></p> }
+            </div>
+
+            <div class="panel">
+                <h2>Ulasan Saya (@Model.Reviews.Count)</h2>
+                @if (Model.Reviews.Any())
+                {
+                    <ul class="plain-list">
+                        @foreach (var r in Model.Reviews)
+                        {
+                            <li><a asp-controller="Destinations" asp-action="Details" asp-route-id="@r.DestinationId" asp-fragment="ulasan">@r.Destination?.Name</a><span><partial name="_Stars" model="(double)r.Rating" />@if (!r.IsVisible) { <span class="badge badge-off">Disembunyikan</span> }</span></li>
+                        }
+                    </ul>
+                }
+                else { <p class="muted">Belum menulis ulasan.</p> }
+            </div>
+        </div>
+
+        <div class="panel">
+            <h2>Pengelola Open Trip</h2>
+            @if (Model.IsOrganizer)
+            {
+                <p class="muted">Kamu sudah menjadi pengelola. Buat dan atur open trip dari dashboard pengelola.</p>
+                <a class="btn btn-brown" asp-controller="Organizer" asp-action="Index">Buka Dashboard Pengelola</a>
+            }
+            else if (req?.Status == RequestStatus.Menunggu)
+            {
+                <p>Pengajuan sebagai <strong>@req.CommunityName</strong> <span class="badge badge-wait">sedang ditinjau admin</span></p>
+            }
+            else
+            {
+                if (req?.Status == RequestStatus.Ditolak)
+                {
+                    <p class="note">Pengajuan sebelumnya ditolak@(string.IsNullOrEmpty(req.AdminNote) ? "." : ": " + req.AdminNote) Kamu bisa mengajukan lagi.</p>
+                }
+                <p class="muted">Punya komunitas atau biasa memandu pendakian? Ajukan diri untuk membuat open trip di Jelajah.</p>
+                <a class="btn btn-outline" asp-controller="Profile" asp-action="ApplyOrganizer">Ajukan Jadi Pengelola</a>
+            }
+        </div>
+    </div>
+</section>

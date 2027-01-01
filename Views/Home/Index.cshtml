@@ -1,181 +1,164 @@
 @model IEnumerable<Destination>
+@using System.Globalization
 @{
     ViewData["Title"] = "Beranda";
     ViewData["BodyClass"] = "home";
-    ViewData["Description"] = "Temukan destinasi gunung, kawah, camping, dan panorama alam terbaik di Jawa Barat.";
-    var regions = ViewBag.Regions as IEnumerable<string> ?? Enumerable.Empty<string>();
-    var categories = (ViewBag.Categories as IEnumerable<Category>)?.Select(c => c.CategoryName).ToList() ?? new List<string>();
-    if (!categories.Any())
-    {
-        categories = new List<string> { "Hiking & Pendakian", "Camping", "Wisata Kawah", "Sunrise & Panorama", "Rekreasi Pegunungan" };
-    }
+    ViewData["Description"] = "Pilih gunung di Jawa Barat, baca ulasan pendaki lain, dan cari teman naik lewat open trip.";
+    var inv = CultureInfo.InvariantCulture;
+    var idn = new CultureInfo("id-ID");
     var featured = Model.ToList();
-    var total = (int?)ViewBag.TotalDestinations ?? featured.Count;
-    var regionCount = (int?)ViewBag.RegionCount ?? regions.Count();
-    var id = new System.Globalization.CultureInfo("id-ID");
+    var peaks = ViewBag.Peaks as List<Destination> ?? new();
+    var trips = ViewBag.Trips as List<Trip> ?? new();
+    var categories = ViewBag.Categories as Dictionary<string, int> ?? new();
+    var regions = ViewBag.Regions as List<string> ?? new();
     var fallbackImg = Url.Content("~/images/hero-pegunungan.svg");
-}
-@functions {
-    static string IconFor(string name)
-    {
-        var n = (name ?? "").ToLowerInvariant();
-        if (n.Contains("hik") || n.Contains("daki")) return "hiking";
-        if (n.Contains("camp")) return "camping";
-        if (n.Contains("kawah")) return "crater";
-        if (n.Contains("sunrise") || n.Contains("panorama")) return "sunrise";
-        return "tree";
-    }
 
-    static string Excerpt(string? text, int max)
+    // Profil ketinggian: tiap puncak = gunung sungguhan
+    const double W = 1000, Base = 232, Top = 56, Floor = 1200;
+    var maxH = peaks.Any() ? peaks.Max(p => p.Height!.Value) : 3000;
+    double Y(double h) => Base - Math.Max(0, h - Floor) / Math.Max(1, maxH - Floor) * (Base - Top);
+    double X(int i) => peaks.Count == 1 ? W / 2 : 80 + i * (W - 160) / (peaks.Count - 1);
+    string F(double v) => v.ToString("0.#", inv);
+    var line = new System.Text.StringBuilder();
+    if (peaks.Any())
     {
-        var t = text ?? "";
-        return t.Length > max ? t[..max].TrimEnd() + "…" : t;
+        line.Append($"M0 {F(Y(peaks[0].Height!.Value * .62))}");
+        for (var i = 0; i < peaks.Count; i++)
+        {
+            var h = peaks[i].Height!.Value;
+            line.Append($" L{F(X(i) - 34)} {F(Y(h * .9))} L{F(X(i))} {F(Y(h))} L{F(X(i) + 26)} {F(Y(h * .93))}");
+            if (i < peaks.Count - 1)
+            {
+                var valley = Math.Min(h, peaks[i + 1].Height!.Value) * .7;
+                line.Append($" L{F((X(i) + X(i + 1)) / 2)} {F(Y(valley))}");
+            }
+        }
+        line.Append($" L{F(W)} {F(Y(peaks[^1].Height!.Value * .6))}");
     }
+    var ridge = line.ToString();
+    string Short(string name) => name.Replace("Gunung ", "").Split(" (")[0];
 }
 
 <section class="hero-glass glass frame" data-hero>
-    <div class="hg-top anim-up" style="--d:.1s"><span class="hg-menu" aria-hidden="true"><i></i><i></i><i></i></span> Tentang gunung &amp; alam Jawa Barat</div>
-
-    <div class="hg-window anim-up" style="--d:.2s">
-        <div class="hg-img" data-parallax role="img" aria-label="Pemandangan pegunungan Jawa Barat"></div>
-        <span class="hg-window-tag">Pegunungan Jawa Barat</span>
+    <div class="hero-copy">
+        <h1>Mau naik gunung mana?</h1>
+        <p>Info jalur dan tiket, ulasan dari pendaki lain, dan open trip kalau kamu belum punya rombongan.</p>
     </div>
 
-    <div class="hg-title">
-        <h1 class="anim-up" style="--d:.3s">Jelajah<br />Alam</h1>
-        <div class="hg-copy anim-up" style="--d:.45s">
-            <h2>Gunung &amp; kawah</h2>
-            <p>Dari kawah putih Ciwidey hingga padang edelweis Gede — temukan jalur pendakian, camping ground, dan panorama terbaik di Jawa Barat dalam satu tempat.</p>
-            <div class="hg-stats">
-                <div><strong>@total</strong><span>Destinasi</span></div>
-                <div><strong>@regionCount</strong><span>Wilayah</span></div>
-                <div><strong>@categories.Count</strong><span>Aktivitas</span></div>
-            </div>
-        </div>
-    </div>
+    <form class="hero-search" asp-controller="Destinations" asp-action="Index" method="get" role="search">
+        <label class="sr-only" for="q">Nama gunung</label>
+        <input id="q" type="search" name="q" placeholder="Cari nama gunung, misalnya Papandayan" />
+        <label class="sr-only" for="region">Wilayah</label>
+        <select id="region" name="region">
+            <option value="">Semua wilayah</option>
+            @foreach (var r in regions) { <option value="@r">@r</option> }
+        </select>
+        <button class="btn btn-brown" type="submit">Cari</button>
+    </form>
 
-    <div class="hg-bottom anim-up" style="--d:.6s">
-        <span>Terhubung dengan alam</span>
-        <a class="btn btn-outline" href="#destinasi">Destinasi populer</a>
-        <a class="btn btn-brown" asp-controller="Destinations" asp-action="Index">Mulai jelajah <partial name="_Icon" model='"arrow"' /></a>
+    @if (peaks.Any())
+    {
+        <figure class="ridge">
+            <svg viewBox="0 0 1000 240" role="img" aria-labelledby="ridge-title">
+                <title id="ridge-title">Ketinggian gunung di Jelajah, dari @Short(peaks.MinBy(p => p.Height)!.Name) hingga @Short(peaks.MaxBy(p => p.Height)!.Name)</title>
+                <path class="ridge-fill" d="@ridge L1000 240 L0 240 Z" />
+                <path class="ridge-line" d="@ridge" />
+                @for (var i = 0; i < peaks.Count; i++)
+                {
+                    var p = peaks[i];
+                    var x = X(i); var y = Y(p.Height!.Value);
+                    <a class="peak" asp-controller="Destinations" asp-action="Details" asp-route-id="@p.DestinationId">
+                        <line x1="@F(x)" y1="@F(y - 8)" x2="@F(x)" y2="@F(y - 26)" />
+                        <circle cx="@F(x)" cy="@F(y)" r="4" />
+                        <text x="@F(x)" y="@F(y - 46)">@Short(p.Name)</text>
+                        <text class="peak-h" x="@F(x)" y="@F(y - 31)">@p.Height.Value.ToString("N0", idn) m</text>
+                    </a>
+                }
+            </svg>
+            <figcaption>Ketinggian dalam meter di atas permukaan laut. Klik puncak untuk melihat detailnya.</figcaption>
+        </figure>
+    }
+
+    <div class="hero-links">
+        <a class="btn btn-outline" asp-controller="Destinations" asp-action="Index">Lihat semua gunung</a>
+        <a class="btn btn-outline" asp-controller="Trips" asp-action="Index">Cari open trip</a>
     </div>
 </section>
 
-<form class="search-card" id="cari" asp-controller="Destinations" asp-action="Index" method="get" role="search" data-reveal>
-    <label class="search-field grow"><partial name="_Icon" model='"pin"' /><input type="search" name="q" placeholder="Cari nama destinasi…" aria-label="Cari destinasi" /></label>
-    <label class="search-field">
-        <partial name="_Icon" model='"compass"' />
-        <select name="region" aria-label="Wilayah">
-            <option value="">Semua Wilayah</option>
-            @foreach (var r in regions) { <option value="@r">@r</option> }
-        </select>
-    </label>
-    <label class="search-field">
-        <partial name="_Icon" model='"list"' />
-        <select name="category" aria-label="Aktivitas">
-            <option value="">Semua Aktivitas</option>
-            @foreach (var c in categories) { <option value="@c">@c</option> }
-        </select>
-    </label>
-    <button class="btn btn-brown" type="submit"><partial name="_Icon" model='"search"' /> Cari</button>
-</form>
+@if (featured.Any())
+{
+    <section class="band frame tours" id="destinasi">
+        <div class="band-head">
+            <h2>Paling sering dicari</h2>
+            <div class="cf-nav">
+                <button type="button" class="cf-arrow" data-cf-prev aria-label="Gunung sebelumnya"><partial name="_Icon" model='"arrow"' /></button>
+                <button type="button" class="cf-arrow" data-cf-next aria-label="Gunung berikutnya"><partial name="_Icon" model='"arrow"' /></button>
+            </div>
+        </div>
 
-<section class="glass-frame frame tours" id="destinasi" style="margin-top:1rem">
-    <div class="container tours-head" data-reveal>
-        <span class="tag-soft">Perjalananmu</span>
-        <h2>Jelajahi <em>Gunung Terpopuler</em><br />di Jawa Barat</h2>
-    </div>
-
-    @if (featured.Any())
-    {
-        <div class="coverflow" data-coverflow data-reveal style="--d:.15s" aria-roledescription="carousel" aria-label="Destinasi populer">
+        <div class="coverflow" data-coverflow aria-roledescription="carousel" aria-label="Gunung yang paling sering dicari">
             @foreach (var d in featured)
             {
                 var img = string.IsNullOrWhiteSpace(d.ImageUrl) ? fallbackImg : d.ImageUrl;
-                var cat = d.DestinationCategories.Select(x => x.Category?.CategoryName).FirstOrDefault(n => !string.IsNullOrEmpty(n));
-                var badge = d.TicketPrice is > 0
-                    ? "Rp" + d.TicketPrice.Value.ToString("N0", id)
-                    : d.Height is > 0 ? d.Height.Value.ToString("N0", id) + " mdpl" : null;
-
                 <article class="cf-card">
                     <img src="@img" alt="@d.Name" loading="lazy" draggable="false" />
                     <div class="cf-body">
-                        <div class="cf-top">
-                            <h3>@d.Name</h3>
-                            @if (badge != null) { <span class="cf-badge">@badge</span> }
-                        </div>
-                        <p>@Excerpt(d.Description, 90)</p>
-                        <div class="cf-chips">
-                            <span>@d.Region</span>
-                            @if (!string.IsNullOrEmpty(cat)) { <span>@cat</span> }
-                        </div>
-                        <a class="cf-btn" asp-controller="Destinations" asp-action="Details" asp-route-id="@d.DestinationId">Jelajahi</a>
+                        <h3>@d.Name</h3>
+                        <p>@d.Region@(d.Height is > 0 ? ", " + d.Height.Value.ToString("N0", idn) + " mdpl" : "")</p>
+                        @if (d.AverageRating is double avg) { <p class="cf-rating"><partial name="_Stars" model="avg" /> @avg.ToString("0.0", idn) dari @d.ReviewCount ulasan</p> }
+                        <a class="cf-btn" asp-controller="Destinations" asp-action="Details" asp-route-id="@d.DestinationId">Lihat detail</a>
                     </div>
                 </article>
             }
         </div>
+    </section>
+}
 
-        <div class="cf-nav" data-reveal style="--d:.25s">
-            <button type="button" class="cf-arrow" data-cf-prev aria-label="Destinasi sebelumnya"><partial name="_Icon" model='"arrow"' /></button>
-            <a class="cf-more" asp-controller="Destinations" asp-action="Index">Lihat Semua Destinasi</a>
-            <button type="button" class="cf-arrow" data-cf-next aria-label="Destinasi berikutnya"><partial name="_Icon" model='"arrow"' /></button>
-        </div>
+<section class="band frame">
+    <div class="band-head">
+        <h2>Open trip terdekat</h2>
+        <a class="text-link" asp-controller="Trips" asp-action="Index">Semua jadwal</a>
+    </div>
+    @if (trips.Any())
+    {
+        <ol class="trip-rows">
+            @foreach (var t in trips)
+            {
+                <li>
+                    <a class="trip-row" asp-controller="Trips" asp-action="Details" asp-route-id="@t.TripId">
+                        <span class="trip-date"><strong>@t.StartDate.ToString("dd", idn)</strong>@t.StartDate.ToString("MMM", idn)</span>
+                        <span class="trip-main"><strong>@t.Title</strong><span>@t.Destination?.Name, kumpul di @t.MeetingPoint</span></span>
+                        <span class="trip-seat">@t.RemainingQuota kursi tersisa</span>
+                    </a>
+                </li>
+            }
+        </ol>
     }
     else
     {
-        <div class="container">
-            <div class="empty"><partial name="_Icon" model='"mountain"' /><h3>Belum ada destinasi</h3><p class="muted">Destinasi aktif akan tampil di sini.</p></div>
-        </div>
+        <p class="muted">Belum ada jadwal open trip. Punya komunitas pendakian? <a asp-controller="Profile" asp-action="ApplyOrganizer">Ajukan diri jadi pengelola</a> dan buat jadwal pertama.</p>
     }
 </section>
 
-<section class="section" id="aktivitas">
-    <div class="glass glass-frame frame"><div class="container">
-        <div class="section-head" data-reveal>
-            <div>
-                <p class="eyebrow">Aktivitas</p>
-                <h2>Mau ngapain di gunung?</h2>
-            </div>
-        </div>
-        <div class="activity-grid">
-            @{ var i = 0; }
-            @foreach (var c in categories)
-            {
-                <a class="activity" asp-controller="Destinations" asp-action="Index" asp-route-category="@c" data-reveal style="--d:@((i++ * 0.08).ToString(System.Globalization.CultureInfo.InvariantCulture))s">
-                    <span class="tile"><partial name="_Icon" model="IconFor(c)" /></span>
-                    @c
-                </a>
-            }
-        </div>
-    </div></div>
+<section class="band frame" id="aktivitas">
+    <div class="band-head"><h2>Cari berdasarkan kegiatan</h2></div>
+    <ul class="activity-list">
+        @foreach (var (name, count) in categories)
+        {
+            <li><a asp-controller="Destinations" asp-action="Index" asp-route-category="@name">@name<span>@count gunung</span></a></li>
+        }
+    </ul>
 </section>
 
-<section class="section">
-    <div class="frame">
-        <div class="cta" data-reveal>
-            <div class="cta-media" role="img" aria-label="Tenda camping di padang rumput pegunungan"></div>
-            <div class="cta-body">
-                <p class="eyebrow">Rencanakan perjalananmu</p>
-                <h2>Siap Menjelajah Gunung Berikutnya?</h2>
-                <p>Bandingkan destinasi berdasarkan wilayah dan aktivitas, lalu buka lokasinya langsung di Google Maps.</p>
-                <a class="btn btn-brown" asp-controller="Destinations" asp-action="Index">Buka Katalog <partial name="_Icon" model='"arrow"' /></a>
-            </div>
-        </div>
+<section class="band frame about-band" id="tentang">
+    <div class="about">
+        <h2>Sebelum berangkat</h2>
+        <p>Info di Jelajah diisi tim kami dan dilengkapi ulasan pendaki. Harga tiket, jam buka, dan status jalur bisa berubah sewaktu-waktu, jadi cek lagi ke pengelola kawasan sebelum berangkat.</p>
     </div>
-</section>
-
-<section class="section" id="tentang">
-    <div class="glass glass-frame frame"><div class="container">
-        <div class="about" data-reveal>
-            <p class="eyebrow">Tentang Kami</p>
-            <h2>Pusat informasi wisata gunung Jawa Barat</h2>
-            <p>Jelajah menyajikan informasi destinasi gunung dan kawasan pegunungan secara terstruktur agar mudah dicari, dibandingkan, dan dipersiapkan sebelum berkunjung.</p>
-        </div>
-        <div class="tips">
-            <div class="tip" data-reveal><partial name="_Icon" model='"cloud"' /><h3>Cek Cuaca</h3><p>Pantau prakiraan cuaca sebelum berangkat, terutama untuk pendakian dan camping.</p></div>
-            <div class="tip" data-reveal style="--d:.1s"><partial name="_Icon" model='"bag"' /><h3>Bawa Perlengkapan</h3><p>Siapkan jaket, air minum, senter, dan perlengkapan sesuai aktivitas.</p></div>
-            <div class="tip" data-reveal style="--d:.2s"><partial name="_Icon" model='"shield"' /><h3>Verifikasi Informasi</h3><p>Harga tiket dan jam buka dapat berubah. Konfirmasi ke pengelola resmi.</p></div>
-            <div class="tip" data-reveal style="--d:.3s"><partial name="_Icon" model='"tree"' /><h3>Jaga Kelestarian</h3><p>Bawa pulang sampahmu dan ikuti aturan kawasan.</p></div>
-        </div>
-    </div></div>
+    <dl class="tips">
+        <div><dt>Cek cuaca H-1</dt><dd>Jalur tanah jadi licin setelah hujan, terutama di musim hujan November sampai Maret.</dd></div>
+        <div><dt>Daftar ke pengelola</dt><dd>Beberapa taman nasional membatasi kuota harian dan mewajibkan booking online.</dd></div>
+        <div><dt>Bawa lapisan hangat</dt><dd>Suhu di atas 2.500 mdpl bisa turun di bawah 10°C menjelang subuh.</dd></div>
+        <div><dt>Bawa turun sampahmu</dt><dd>Termasuk sisa makanan dan tisu basah. Di atas tidak ada petugas kebersihan.</dd></div>
+    </dl>
 </section>

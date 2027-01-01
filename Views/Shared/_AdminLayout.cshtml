@@ -1,6 +1,8 @@
 @{
     var action = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+    var ctrl = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
     string Active(params string[] a) => a.Contains(action, StringComparer.OrdinalIgnoreCase) ? "active" : "";
+    string Mod(string a) => ctrl == "Moderation" && action == a ? "active" : "";
 }
 <!DOCTYPE html>
 <html lang="id">
@@ -11,7 +13,7 @@
     <title>@ViewData["Title"] – Admin Jelajah</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@300;400;600;700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..700&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     @await RenderSectionAsync("Styles", required: false)
 </head>
@@ -20,11 +22,14 @@
         <aside class="sidebar" aria-label="Menu admin">
             <a class="brand" asp-controller="Home" asp-action="Index"><partial name="_Icon" model='"mountain"' /><span>Jelajah</span></a>
             <nav class="side-nav">
-                <a class="@Active("Dashboard")" asp-controller="Admin" asp-action="Dashboard"><partial name="_Icon" model='"grid"' /> Dashboard</a>
-                <a class="@Active("Create","Edit")" asp-controller="Admin" asp-action="Create"><partial name="_Icon" model='"plus"' /> Tambah Destinasi</a>
+                <a class="@(ctrl == "Admin" ? Active("Dashboard") : "")" asp-controller="Admin" asp-action="Dashboard"><partial name="_Icon" model='"grid"' /> Dashboard</a>
+                <a class="@(ctrl == "Admin" ? Active("Create", "Edit") : "")" asp-controller="Admin" asp-action="Create"><partial name="_Icon" model='"plus"' /> Tambah Destinasi</a>
+                <a class="@Mod("Reviews")" asp-controller="Moderation" asp-action="Reviews"><partial name="_Icon" model='"star"' /> Ulasan</a>
+                <a class="@Mod("Organizers")" asp-controller="Moderation" asp-action="Organizers"><partial name="_Icon" model='"users"' /> Pengajuan Pengelola</a>
+                <a class="@Mod("Trips")" asp-controller="Moderation" asp-action="Trips"><partial name="_Icon" model='"calendar"' /> Open Trip</a>
                 <a asp-controller="Destinations" asp-action="Index" target="_blank"><partial name="_Icon" model='"external"' /> Lihat Situs</a>
             </nav>
-            <div class="side-foot">Panel Admin · MVP</div>
+            <div class="side-foot">Panel Admin</div>
         </aside>
         <div class="admin-main">
             <header class="admin-top">

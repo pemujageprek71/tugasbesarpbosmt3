@@ -5,10 +5,9 @@
     var email = ViewData["Email"] as string;
 }
 <section class="auth">
-    <div class="auth-card" data-reveal>
-        <p class="eyebrow">Akun</p>
+    <div class="auth-card">
         <h1>Masuk</h1>
-        <p class="muted">Masuk ke akunmu. Admin akan langsung diarahkan ke dashboard.</p>
+        <p class="muted">Masuk untuk menulis ulasan, menyimpan gunung, dan ikut open trip.</p>
         @if (!string.IsNullOrEmpty(error)) { <div class="alert alert-error" role="alert">@error</div> }
         <form asp-controller="Account" asp-action="Login" method="post">
             <input type="hidden" name="returnUrl" value="@returnUrl" />
@@ -17,6 +16,6 @@
             <label class="switch" style="margin-bottom:1.2rem"><input type="checkbox" name="rememberMe" value="true" /> Ingat saya</label>
             <button class="btn btn-brown btn-block" type="submit">Masuk</button>
         </form>
-        <p class="auth-switch">Belum punya akun? <a asp-action="Register">Daftar sekarang</a></p>
+        <p class="auth-switch">Belum punya akun? <a asp-action="Register">Buat akun</a></p>
     </div>
 </section>

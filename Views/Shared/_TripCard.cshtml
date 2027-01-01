@@ -1,0 +1,21 @@
+@model Trip
+@{
+    var img = string.IsNullOrWhiteSpace(Model.Destination?.ImageUrl) ? Url.Content("~/images/hero-pegunungan.svg") : Model.Destination!.ImageUrl;
+    var filled = Model.Quota == 0 ? 0 : Math.Min(100, Model.AcceptedCount * 100 / Model.Quota);
+}
+<article class="card trip-card">
+    <a class="card-media" asp-controller="Trips" asp-action="Details" asp-route-id="@Model.TripId" tabindex="-1" aria-hidden="true">
+        <img src="@img" alt="" loading="lazy" />
+        <span class="chip">@Model.Destination?.Name</span>
+        <span class="chip chip-status @Model.Status.Css()">@Model.Label()</span>
+    </a>
+    <div class="card-body">
+        <h3><a asp-controller="Trips" asp-action="Details" asp-route-id="@Model.TripId">@Model.Title</a></h3>
+        <div class="meta">@Model.DateRange(), kumpul di @Model.MeetingPoint</div>
+        <div class="quota"><i><b style="width:@(filled)%"></b></i><span>@Model.AcceptedCount dari @Model.Quota kursi terisi</span></div>
+        <div class="trip-foot">
+            <strong>@Model.Price.Rupiah()</strong>
+            <a class="btn btn-outline btn-sm" asp-controller="Trips" asp-action="Details" asp-route-id="@Model.TripId">Lihat trip</a>
+        </div>
+    </div>
+</article>

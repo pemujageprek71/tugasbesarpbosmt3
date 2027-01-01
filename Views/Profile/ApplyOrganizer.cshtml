@@ -1,0 +1,35 @@
+@model OrganizerRequest
+@{
+    ViewData["Title"] = "Jadi Pengelola";
+}
+<section class="auth">
+    <div class="auth-card form-card">
+        <h1>Ajukan Diri</h1>
+        <p class="muted">Admin akan meninjau pengajuanmu. Setelah disetujui, kamu bisa membuat open trip dan mengelola pesertanya.</p>
+
+        <div asp-validation-summary="ModelOnly" class="alert alert-error" role="alert"></div>
+
+        <form asp-action="ApplyOrganizer" method="post" novalidate>
+            <div class="field">
+                <label asp-for="CommunityName">Nama komunitas / penyelenggara</label>
+                <input asp-for="CommunityName" placeholder="Contoh: Pendaki Bandung Raya" />
+                <span asp-validation-for="CommunityName" class="field-validation-error"></span>
+            </div>
+            <div class="field">
+                <label asp-for="Whatsapp">Nomor WhatsApp</label>
+                <input asp-for="Whatsapp" inputmode="tel" placeholder="081234567890" />
+                <span asp-validation-for="Whatsapp" class="field-validation-error"></span>
+            </div>
+            <div class="field">
+                <label asp-for="Experience">Pengalaman mengelola trip</label>
+                <textarea asp-for="Experience" rows="5" maxlength="1000" placeholder="Sudah berapa lama, gunung apa saja, jumlah peserta biasanya…" data-counter="#exp-count"></textarea>
+                <div class="counter" id="exp-count"></div>
+                <span asp-validation-for="Experience" class="field-validation-error"></span>
+            </div>
+            <div class="form-actions">
+                <a class="btn btn-light" asp-action="Index">Batal</a>
+                <button class="btn btn-brown" type="submit">Kirim Pengajuan</button>
+            </div>
+        </form>
+    </div>
+</section>

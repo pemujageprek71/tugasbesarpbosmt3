@@ -1,0 +1,49 @@
+@model List<OrganizerRequest>
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Pengajuan Pengelola";
+}
+
+@if (TempData["Success"] is string ok) { <div class="alert alert-success" role="status">@ok</div> }
+@if (TempData["Error"] is string bad) { <div class="alert alert-error" role="alert">@bad</div> }
+
+@if (Model.Any())
+{
+    <div class="request-list">
+        @foreach (var r in Model)
+        {
+            <article class="panel request">
+                <div class="request-top">
+                    <div>
+                        <h2>@r.CommunityName</h2>
+                        <p class="muted">@r.User?.Email · WA @r.Whatsapp · diajukan @r.CreatedAt.ShortDate()</p>
+                    </div>
+                    <span class="badge @r.Status.Css()">@r.Status</span>
+                </div>
+                <p class="prewrap">@r.Experience</p>
+                @if (r.Status == RequestStatus.Menunggu)
+                {
+                    <div class="request-actions">
+                        <form asp-action="DecideOrganizer" asp-route-id="@r.OrganizerRequestId" method="post">
+                            <input type="hidden" name="approve" value="true" />
+                            <button class="btn btn-green btn-sm" type="submit"><partial name="_Icon" model='"check"' /> Setujui</button>
+                        </form>
+                        <form class="reject-form" asp-action="DecideOrganizer" asp-route-id="@r.OrganizerRequestId" method="post">
+                            <input type="hidden" name="approve" value="false" />
+                            <input type="text" name="note" maxlength="300" placeholder="Alasan penolakan (opsional)" aria-label="Alasan penolakan" />
+                            <button class="btn btn-danger btn-sm" type="submit">Tolak</button>
+                        </form>
+                    </div>
+                }
+                else if (!string.IsNullOrEmpty(r.AdminNote))
+                {
+                    <p class="note">Catatan admin: @r.AdminNote</p>
+                }
+            </article>
+        }
+    </div>
+}
+else
+{
+    <div class="empty"><partial name="_Icon" model='"users"' /><h3>Belum ada pengajuan</h3><p class="muted">Pengguna bisa mengajukan diri dari halaman profil mereka.</p></div>
+}

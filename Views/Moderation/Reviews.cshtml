@@ -1,0 +1,50 @@
+@model List<Review>
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Moderasi Ulasan";
+    var hidden = Model.Count(r => !r.IsVisible);
+}
+
+@if (TempData["Success"] is string ok) { <div class="alert alert-success" role="status">@ok</div> }
+@if (TempData["Error"] is string bad) { <div class="alert alert-error" role="alert">@bad</div> }
+
+<div class="stats">
+    <div class="stat"><span class="ico"><partial name="_Icon" model='"star"' /></span><div><strong>@Model.Count</strong><span>Total ulasan</span></div></div>
+    <div class="stat"><span class="ico"><partial name="_Icon" model='"camera"' /></span><div><strong>@Model.Count(r => r.PhotoUrl != null)</strong><span>Dengan foto</span></div></div>
+    <div class="stat brown"><span class="ico"><partial name="_Icon" model='"eyeoff"' /></span><div><strong>@hidden</strong><span>Disembunyikan</span></div></div>
+    <div class="stat brown"><span class="ico"><partial name="_Icon" model='"award"' /></span><div><strong>@(Model.Any() ? Model.Average(r => r.Rating).ToString("0.0") : "–")</strong><span>Rata-rata rating</span></div></div>
+</div>
+
+<div class="toolbar">
+    <label class="search-field"><partial name="_Icon" model='"search"' /><input type="search" placeholder="Cari ulasan, gunung, atau pengguna…" data-table-filter="#review-table" aria-label="Filter tabel" /></label>
+</div>
+
+<div class="table-wrap">
+    <table class="data" id="review-table">
+        <thead><tr><th>Ulasan</th><th>Gunung</th><th>Pengguna</th><th>Status</th><th>Aksi</th></tr></thead>
+        <tbody>
+        @foreach (var r in Model)
+        {
+            <tr>
+                <td data-label="Ulasan">
+                    <div class="cell-dest">
+                        @if (r.PhotoUrl != null) { <a href="@r.PhotoUrl" data-lightbox><img src="@r.PhotoUrl" alt="" loading="lazy" /></a> }
+                        <div><partial name="_Stars" model="(double)r.Rating" /><small>@(string.IsNullOrEmpty(r.Comment) ? "(tanpa komentar)" : r.Comment)</small></div>
+                    </div>
+                </td>
+                <td data-label="Gunung">@r.Destination?.Name</td>
+                <td data-label="Pengguna">@r.User?.Email<small class="muted" style="display:block">@r.CreatedAt.ShortDate()</small></td>
+                <td data-label="Status"><span class="badge @(r.IsVisible ? "badge-on" : "badge-off")">@r.Status</span></td>
+                <td data-label="Aksi">
+                    <div class="actions">
+                        <form asp-action="ToggleReview" asp-route-id="@r.ReviewId" method="post"><button class="btn btn-sm @(r.IsVisible ? "btn-light" : "btn-green")" type="submit">@(r.IsVisible ? "Sembunyikan" : "Tampilkan")</button></form>
+                        <form asp-action="DeleteReview" asp-route-id="@r.ReviewId" method="post" data-confirm="Hapus ulasan ini beserta fotonya secara permanen?" data-confirm-title="Hapus ulasan" data-confirm-ok="Hapus" data-danger><button class="btn btn-danger btn-sm" type="submit">Hapus</button></form>
+                    </div>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+    @if (!Model.Any()) { <div class="empty" style="border:0"><partial name="_Icon" model='"star"' /><p class="muted">Belum ada ulasan dari pengguna.</p></div> }
+    <div class="empty" data-table-empty hidden style="border:0"><p class="muted">Tidak ada data yang cocok.</p></div>
+</div>

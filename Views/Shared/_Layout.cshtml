@@ -11,7 +11,7 @@
     <meta name="description" content="@(ViewData["Description"] ?? "Platform informasi wisata gunung dan kawasan pegunungan di Jawa Barat.")" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@300;400;600;700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..700&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     <script>document.documentElement.classList.add('js')</script>
     @await RenderSectionAsync("Styles", required: false)
@@ -29,8 +29,9 @@
             <nav id="main-nav" class="main-nav" aria-label="Navigasi utama">
                 <a class="nav-link @Active("Home")" asp-controller="Home" asp-action="Index">Beranda</a>
                 <a class="nav-link @Active("Destinations")" asp-controller="Destinations" asp-action="Index">Destinasi</a>
+                <a class="nav-link @Active("Trips")" asp-controller="Trips" asp-action="Index">Open Trip</a>
                 <a class="nav-link" asp-controller="Home" asp-action="Index" asp-fragment="aktivitas">Aktivitas</a>
-                <a class="nav-link" asp-controller="Home" asp-action="Index" asp-fragment="tentang">Tentang Kami</a>
+                <a class="nav-link" asp-controller="Home" asp-action="Index" asp-fragment="tentang">Tips</a>
                 @if (User.IsInRole("Admin"))
                 {
                     <a class="btn btn-green btn-sm" asp-controller="Admin" asp-action="Dashboard">Dashboard Admin</a>
@@ -38,13 +39,17 @@
                 }
                 else if (User.Identity?.IsAuthenticated == true)
                 {
-                    <span class="nav-user">@User.Identity.Name</span>
+                    if (User.IsInRole("Pengelola"))
+                    {
+                        <a class="nav-link @Active("Organizer")" asp-controller="Organizer" asp-action="Index">Kelola Trip</a>
+                    }
+                    <a class="nav-link nav-profile @Active("Profile")" asp-controller="Profile" asp-action="Index" title="@User.Identity.Name"><partial name="_Icon" model='"user"' /> Profil</a>
                     <form class="logout-form" asp-controller="Account" asp-action="Logout" method="post"><button class="btn btn-light btn-sm" type="submit">Keluar</button></form>
                 }
                 else
                 {
                     <a class="nav-link @Active("Account")" asp-controller="Account" asp-action="Login">Masuk</a>
-                    <a class="btn btn-brown btn-sm" asp-controller="Account" asp-action="Register">Daftar</a>
+                    <a class="btn btn-brown btn-sm" asp-controller="Account" asp-action="Register">Buat akun</a>
                 }
             </nav>
         </div>
@@ -54,6 +59,10 @@
     {
         <div class="toast" role="status" data-toast><span>@toast</span><button type="button" aria-label="Tutup">&times;</button></div>
     }
+    else if (TempData["Error"] is string toastError)
+    {
+        <div class="toast toast-error" role="alert" data-toast><span>@toastError</span><button type="button" aria-label="Tutup">&times;</button></div>
+    }
 
     <main>@RenderBody()</main>
 
@@ -62,17 +71,18 @@
             <div class="footer-grid">
                 <div>
                     <a class="brand" asp-controller="Home" asp-action="Index"><partial name="_Icon" model='"mountain"' /><span>Jelajah</span></a>
-                    <p>Platform informasi wisata gunung dan kawasan pegunungan di Jawa Barat: hiking, camping, wisata kawah, sunrise &amp; panorama, hingga rekreasi pegunungan.</p>
+                    <p>Info gunung di Jawa Barat, ulasan dari pendaki, dan open trip dari komunitas pendakian.</p>
                 </div>
                 <div>
                     <h4>Jelajahi</h4>
                     <a asp-controller="Home" asp-action="Index">Beranda</a>
-                    <a asp-controller="Destinations" asp-action="Index">Katalog Destinasi</a>
+                    <a asp-controller="Destinations" asp-action="Index">Semua gunung</a>
+                    <a asp-controller="Trips" asp-action="Index">Open trip</a>
                     <a asp-controller="Home" asp-action="Index" asp-fragment="aktivitas">Aktivitas</a>
                 </div>
                 <div>
                     <h4>Informasi</h4>
-                    <a asp-controller="Home" asp-action="Index" asp-fragment="tentang">Tentang Kami</a>
+                    <a asp-controller="Home" asp-action="Index" asp-fragment="tentang">Sebelum berangkat</a>
                     <a href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer">Google Maps</a>
                 </div>
             </div>

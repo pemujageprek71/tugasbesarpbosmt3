@@ -1,0 +1,80 @@
+@model List<Trip>
+@{
+    ViewData["Title"] = "Kelola Trip";
+    var upcoming = Model.Count(t => t.IsUpcoming && t.Status == TripStatus.Dibuka);
+    var pending = Model.Sum(t => t.PendingCount);
+}
+
+<section class="page-hero">
+    <div class="container page-hero-row">
+        <div>
+            <h1>Kelola Open Trip</h1>
+            <p>Buat jadwal trip, lalu terima atau tolak peserta yang mendaftar.</p>
+        </div>
+        <a class="btn btn-brown" asp-action="Create"><partial name="_Icon" model='"plus"' /> Buat Trip Baru</a>
+    </div>
+</section>
+
+<section class="section">
+    <div class="container">
+        <div class="stats">
+            <div class="stat"><span class="ico"><partial name="_Icon" model='"calendar"' /></span><div><strong>@Model.Count</strong><span>Total trip</span></div></div>
+            <div class="stat"><span class="ico"><partial name="_Icon" model='"flag"' /></span><div><strong>@upcoming</strong><span>Trip dibuka</span></div></div>
+            <div class="stat brown"><span class="ico"><partial name="_Icon" model='"users"' /></span><div><strong>@pending</strong><span>Menunggu konfirmasi</span></div></div>
+            <div class="stat brown"><span class="ico"><partial name="_Icon" model='"check"' /></span><div><strong>@Model.Sum(t => t.AcceptedCount)</strong><span>Peserta diterima</span></div></div>
+        </div>
+
+        @if (Model.Any())
+        {
+            <div class="table-wrap">
+                <table class="data">
+                    <thead><tr><th>Trip</th><th>Tanggal</th><th>Peserta</th><th>Status</th><th>Aksi</th></tr></thead>
+                    <tbody>
+                    @foreach (var t in Model)
+                    {
+                        <tr>
+                            <td data-label="Trip"><strong>@t.Title</strong><small class="muted" style="display:block">@t.Destination?.Name</small></td>
+                            <td data-label="Tanggal">@t.DateRange()</td>
+                            <td data-label="Peserta">@t.AcceptedCount/@t.Quota @if (t.PendingCount > 0) { <span class="badge badge-wait">@t.PendingCount baru</span> }</td>
+                            <td data-label="Status"><span class="badge @t.Status.Css()">@t.Label()</span></td>
+                            <td data-label="Aksi">
+                                <div class="actions">
+                                    <a class="btn btn-brown btn-sm" asp-action="Participants" asp-route-id="@t.TripId">Peserta</a>
+                                    @if (t.Status is TripStatus.Dibuka or TripStatus.Ditutup)
+                                    {
+                                        <a class="btn btn-outline btn-sm" asp-action="Edit" asp-route-id="@t.TripId">Edit</a>
+                                        if (t.Status == TripStatus.Dibuka)
+                                        {
+                                            <form asp-action="SetStatus" asp-route-id="@t.TripId" method="post"><input type="hidden" name="status" value="Ditutup" /><button class="btn btn-light btn-sm" type="submit">Tutup Pendaftaran</button></form>
+                                        }
+                                        else
+                                        {
+                                            <form asp-action="SetStatus" asp-route-id="@t.TripId" method="post"><input type="hidden" name="status" value="Dibuka" /><button class="btn btn-light btn-sm" type="submit">Buka Lagi</button></form>
+                                        }
+                                        if (t.StartDate.Date <= DateTime.Today)
+                                        {
+                                            <form asp-action="SetStatus" asp-route-id="@t.TripId" method="post"><input type="hidden" name="status" value="Selesai" /><button class="btn btn-green btn-sm" type="submit">Tandai Selesai</button></form>
+                                        }
+                                        <form asp-action="SetStatus" asp-route-id="@t.TripId" method="post" data-confirm="Batalkan trip “@t.Title”? Peserta tidak bisa mendaftar lagi." data-confirm-title="Batalkan trip" data-confirm-ok="Batalkan" data-danger>
+                                            <input type="hidden" name="status" value="Dibatalkan" /><button class="btn btn-danger btn-sm" type="submit">Batalkan</button>
+                                        </form>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                    </tbody>
+                </table>
+            </div>
+        }
+        else
+        {
+            <div class="empty">
+                <partial name="_Icon" model='"calendar"' />
+                <h3>Belum ada trip</h3>
+                <p class="muted">Buat open trip pertamamu, nanti tampil di halaman gunung dan daftar Open Trip.</p>
+                <a class="btn btn-brown" asp-action="Create">Buat Trip</a>
+            </div>
+        }
+    </div>
+</section>

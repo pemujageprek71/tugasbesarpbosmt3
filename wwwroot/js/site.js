@@ -65,7 +65,7 @@
   const cf = $('[data-coverflow]');
   if (cf) {
     const cards = $$('.cf-card', cf), n = cards.length;
-    let cur = Math.floor(n / 2), timer = null, startX = null, moved = false;
+    let cur = Math.floor(n / 2), startX = null, moved = false;
 
     const visible = () => (innerWidth < 760 ? 1 : 2);
     const loops = () => n >= visible() * 2 + 2;
@@ -94,17 +94,15 @@
     const next = () => go(cur + 1);
     const prev = () => go(cur - 1);
 
-    const stop = () => { clearInterval(timer); timer = null; };
-    const play = () => { if (!reduce && n > 1 && !timer) timer = setInterval(next, 4500); };
 
-    $('[data-cf-next]')?.addEventListener('click', () => { stop(); next(); });
-    $('[data-cf-prev]')?.addEventListener('click', () => { stop(); prev(); });
+    $('[data-cf-next]')?.addEventListener('click', next);
+    $('[data-cf-prev]')?.addEventListener('click', prev);
 
     // Klik kartu samping = pindah ke kartu itu
     cards.forEach((c, i) => c.addEventListener('click', e => {
       if (moved || !c.classList.contains('is-active')) {
         e.preventDefault();
-        if (!moved) { stop(); go(i); }
+        if (!moved) go(i);
       }
     }));
 
@@ -119,24 +117,18 @@
       const dx = e.clientX - startX;
       startX = null;
       cf.classList.remove('dragging');
-      if (Math.abs(dx) > 50) { stop(); dx < 0 ? next() : prev(); }
+      if (Math.abs(dx) > 50) dx < 0 ? next() : prev();
       setTimeout(() => { moved = false; }, 0);
     });
 
     // Keyboard
     cf.tabIndex = 0;
     cf.addEventListener('keydown', e => {
-      if (e.key === 'ArrowRight') { stop(); next(); }
-      if (e.key === 'ArrowLeft') { stop(); prev(); }
+      if (e.key === 'ArrowRight') next();
+      if (e.key === 'ArrowLeft') prev();
     });
 
-    cf.addEventListener('pointerenter', stop);
-    cf.addEventListener('pointerleave', play);
     addEventListener('resize', render);
-
-    if ('IntersectionObserver' in window) {
-      new IntersectionObserver(([en]) => (en.isIntersecting ? play() : stop())).observe(cf);
-    } else play();
 
     render();
   }
@@ -148,6 +140,36 @@
     $('button', toast).addEventListener('click', hide);
     setTimeout(hide, 5000);
   }
+
+  // Lightbox foto ulasan
+  const shots = $$('[data-lightbox]');
+  if (shots.length) {
+    const lb = document.createElement('div');
+    lb.className = 'lightbox';
+    lb.hidden = true;
+    lb.innerHTML = '<figure><button type="button" class="modal-x" aria-label="Tutup">&times;</button><img alt=""><figcaption></figcaption></figure>';
+    document.body.appendChild(lb);
+    const img = $('img', lb), cap = $('figcaption', lb);
+    const close = () => { lb.hidden = true; img.src = ''; };
+    shots.forEach(a => a.addEventListener('click', e => {
+      e.preventDefault();
+      img.src = a.getAttribute('href');
+      cap.textContent = a.dataset.caption || '';
+      lb.hidden = false;
+    }));
+    lb.addEventListener('click', e => { if (e.target === lb || e.target.closest('.modal-x')) close(); });
+    addEventListener('keydown', e => { if (e.key === 'Escape' && !lb.hidden) close(); });
+  }
+
+  // Nama file foto yang dipilih
+  $$('[data-file-input]').forEach(inp => inp.addEventListener('change', () => {
+    const label = inp.closest('label')?.querySelector('[data-file-label]');
+    const f = inp.files[0];
+    if (!label || !f) return;
+    const ok = ['image/jpeg', 'image/png', 'image/webp'].includes(f.type) && f.size <= 5 * 1024 * 1024;
+    if (!ok) { inp.value = ''; label.textContent = 'Foto harus JPG/PNG/WebP, maks 5 MB'; return; }
+    label.textContent = f.name;
+  }));
 
   // Sidebar admin (mobile)
   const sb = $('[data-sidebar-toggle]');

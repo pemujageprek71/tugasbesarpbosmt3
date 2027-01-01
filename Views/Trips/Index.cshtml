@@ -1,0 +1,52 @@
+@model List<Trip>
+@{
+    ViewData["Title"] = "Open Trip";
+    ViewData["Description"] = "Ikut open trip pendakian gunung di Jawa Barat bersama pengelola terpercaya.";
+    var destinations = ViewBag.Destinations as List<Destination> ?? new();
+    var selected = ViewBag.DestinationId as int?;
+}
+
+<section class="page-hero">
+    <div class="container">
+        <h1>Naik gunung bareng-bareng</h1>
+        <p>Pilih jadwal, kirim permintaan ikut, lalu pengelola akan mengonfirmasi dan menghubungimu lewat WhatsApp.</p>
+    </div>
+</section>
+
+<div class="container filter-bar">
+    <form class="filter-form filter-form-sm" method="get" asp-action="Index">
+        <label class="search-field grow">
+            <partial name="_Icon" model='"mountain"' />
+            <select name="destinationId" aria-label="Gunung" data-autosubmit>
+                <option value="">Semua gunung</option>
+                @foreach (var d in destinations) { <option value="@d.DestinationId" selected="@(d.DestinationId == selected)">@d.Name</option> }
+            </select>
+        </label>
+        @if (User.IsInRole("Pengelola"))
+        {
+            <a class="btn btn-brown" asp-controller="Organizer" asp-action="Create"><partial name="_Icon" model='"plus"' /> Buat Trip</a>
+        }
+        else if (User.Identity?.IsAuthenticated == true && !User.IsInRole("Admin"))
+        {
+            <a class="btn btn-outline" asp-controller="Profile" asp-action="ApplyOrganizer">Jadi Pengelola</a>
+        }
+    </form>
+</div>
+
+<section class="section">
+    <div class="container">
+        <div class="result-info"><span><strong>@Model.Count</strong> trip mendatang</span></div>
+        @if (Model.Any())
+        {
+            <div class="grid catalog-grid">@foreach (var t in Model) { <partial name="_TripCard" model="t" /> }</div>
+        }
+        else
+        {
+            <div class="empty">
+                <partial name="_Icon" model='"calendar"' />
+                <h3>Belum ada open trip</h3>
+                <p class="muted">Cek lagi nanti, atau ajukan diri jadi pengelola dan buat trip pertamamu.</p>
+            </div>
+        }
+    </div>
+</section>

@@ -1,0 +1,41 @@
+@model List<Trip>
+@{
+    Layout = "_AdminLayout";
+    ViewData["Title"] = "Semua Open Trip";
+}
+
+@if (TempData["Success"] is string ok) { <div class="alert alert-success" role="status">@ok</div> }
+@if (TempData["Error"] is string bad) { <div class="alert alert-error" role="alert">@bad</div> }
+
+<div class="toolbar">
+    <label class="search-field"><partial name="_Icon" model='"search"' /><input type="search" placeholder="Cari trip, gunung, atau pengelola…" data-table-filter="#trip-table" aria-label="Filter tabel" /></label>
+</div>
+
+<div class="table-wrap">
+    <table class="data" id="trip-table">
+        <thead><tr><th>Trip</th><th>Pengelola</th><th>Tanggal</th><th>Peserta</th><th>Status</th><th>Aksi</th></tr></thead>
+        <tbody>
+        @foreach (var t in Model)
+        {
+            <tr>
+                <td data-label="Trip"><strong>@t.Title</strong><small class="muted" style="display:block">@t.Destination?.Name</small></td>
+                <td data-label="Pengelola">@t.Organizer?.Email</td>
+                <td data-label="Tanggal">@t.DateRange()</td>
+                <td data-label="Peserta">@t.AcceptedCount/@t.Quota</td>
+                <td data-label="Status"><span class="badge @t.Status.Css()">@t.Label()</span></td>
+                <td data-label="Aksi">
+                    <div class="actions">
+                        <a class="btn btn-light btn-sm" asp-controller="Trips" asp-action="Details" asp-route-id="@t.TripId" target="_blank">Lihat</a>
+                        @if (t.Status is TripStatus.Dibuka or TripStatus.Ditutup)
+                        {
+                            <form asp-action="CancelTrip" asp-route-id="@t.TripId" method="post" data-confirm="Batalkan trip “@t.Title”? Gunakan untuk trip yang melanggar ketentuan." data-confirm-title="Batalkan trip" data-confirm-ok="Batalkan" data-danger><button class="btn btn-danger btn-sm" type="submit">Batalkan</button></form>
+                        }
+                    </div>
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+    @if (!Model.Any()) { <div class="empty" style="border:0"><partial name="_Icon" model='"calendar"' /><p class="muted">Belum ada open trip.</p></div> }
+    <div class="empty" data-table-empty hidden style="border:0"><p class="muted">Tidak ada data yang cocok.</p></div>
+</div>
