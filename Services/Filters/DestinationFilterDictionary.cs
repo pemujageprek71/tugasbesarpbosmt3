@@ -1,70 +1,36 @@
-
 using TA_sem3.Models;
 
-namespace TA_sem3.Services.Filters
+namespace TA_sem3.Services.Filters;
+
+// Dictionary berisi filter: key = jenis filter, value = fungsi pencocok
+public class DestinationFilterDictionary
 {
-    public class DestinationFilterDictionary
+    private readonly Dictionary<string, Func<Destination, string, bool>> _filters = new()
     {
-        private readonly Dictionary<
-            string,
-            Func<Destination, string, bool>> filters;
+        ["region"] = (d, v) => d.Region.Equals(v, StringComparison.OrdinalIgnoreCase),
+        ["category"] = (d, v) => d.DestinationCategories.Any(dc =>
+            dc.Category != null && dc.Category.CategoryName.Equals(v, StringComparison.OrdinalIgnoreCase))
+    };
 
-        public DestinationFilterDictionary()
-        {
-            filters = new Dictionary<
-                string,
-                Func<Destination, string, bool>>
-            {
-                {
-                    "name",
-                    (d, value) => d.Name.Contains(
-                        value,
-                        StringComparison.OrdinalIgnoreCase)
-                },
-                {
-                    "region",
-                    (d, value) => d.Region.Equals(
-                        value,
-                        StringComparison.OrdinalIgnoreCase)
-                },
-                {
-                    "category",
-                    (d, value) =>
-                        d.DestinationCategories != null &&
-                        d.DestinationCategories.Any(dc =>
-                            dc.Category != null &&
-                            dc.Category.CategoryName.Equals(
-                                value,
-                                StringComparison.OrdinalIgnoreCase))
-                }
-            };
-        }
+    public IEnumerable<string> GetFilterTypes() => _filters.Keys;
 
-        // Mendapatkan semua jenis filter
-        public IEnumerable<string> GetFilterTypes()
-        {
-            return filters.Keys;
-        }
+    public IEnumerable<Destination> ApplyFilter(IEnumerable<Destination> destinations, string filterType, string? value)
+    {
+        if (!_filters.TryGetValue(filterType.ToLowerInvariant(), out var filter))
+            throw new ArgumentException($"Jenis filter '{filterType}' tidak tersedia.");
 
-        // Menjalankan filter berdasarkan key
-        public IEnumerable<Destination> ApplyFilter(
-            IEnumerable<Destination> destinations,
-            string filterType,
-            string value)
-        {
-            if (!filters.TryGetValue(
-                filterType.ToLowerInvariant(),
-                out var filter))
-            {
-                throw new ArgumentException(
-                    "Jenis filter tidak tersedia.");
-            }
+        if (string.IsNullOrWhiteSpace(value)) return destinations;
 
-            if (string.IsNullOrWhiteSpace(value))
-                return destinations;
+        var v = value.Trim();
+        return destinations.Where(d => filter(d, v));
+    }
 
-            return destinations.Where(d =>
-                filter(d, value.Trim()));
-        }
+    // Jalankan beberapa filter sekaligus, yang kosong dilewati
+    public IEnumerable<Destination> Apply(IEnumerable<Destination> destinations, IDictionary<string, string?> criteria)
+    {
+        foreach (var (type, value) in criteria)
+            destinations = ApplyFilter(destinations, type, value);
+
+        return destinations;
     }
 }

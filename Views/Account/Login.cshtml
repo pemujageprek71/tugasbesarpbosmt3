@@ -2,19 +2,21 @@
     ViewData["Title"] = "Masuk";
     var returnUrl = ViewData["ReturnUrl"] as string;
     var error = ViewData["Error"] as string;
+    var email = ViewData["Email"] as string;
 }
 <section class="auth">
-    <div class="auth-card">
-        <p class="eyebrow">Area Admin</p>
+    <div class="auth-card" data-reveal>
+        <p class="eyebrow">Akun</p>
         <h1>Masuk</h1>
-        <p class="muted">Masuk untuk mengelola data destinasi.</p>
+        <p class="muted">Masuk ke akunmu. Admin akan langsung diarahkan ke dashboard.</p>
         @if (!string.IsNullOrEmpty(error)) { <div class="alert alert-error" role="alert">@error</div> }
         <form asp-controller="Account" asp-action="Login" method="post">
             <input type="hidden" name="returnUrl" value="@returnUrl" />
-            <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" required autocomplete="username" /></div>
+            <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" value="@email" required autocomplete="username" /></div>
             <div class="field"><label for="password">Kata sandi</label><input id="password" name="password" type="password" required autocomplete="current-password" /></div>
             <label class="switch" style="margin-bottom:1.2rem"><input type="checkbox" name="rememberMe" value="true" /> Ingat saya</label>
             <button class="btn btn-brown btn-block" type="submit">Masuk</button>
         </form>
+        <p class="auth-switch">Belum punya akun? <a asp-action="Register">Daftar sekarang</a></p>
     </div>
 </section>

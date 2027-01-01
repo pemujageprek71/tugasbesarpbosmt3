@@ -1,5 +1,8 @@
-﻿using TA_sem3.Data;
+using TA_sem3.Data;
 using TA_sem3.Models;
+using TA_sem3.Services;
+using TA_sem3.Services.Collections;
+using TA_sem3.Services.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -14,17 +17,21 @@ public class AdminController : Controller
 
     private readonly ApplicationDbContext _db;
     private readonly IWebHostEnvironment _env;
+    private readonly IDestinationAction _action;
+    private readonly DestinationPropertyService _props;
 
-    public AdminController(ApplicationDbContext db, IWebHostEnvironment env)
+    public AdminController(ApplicationDbContext db, IWebHostEnvironment env, IDestinationAction action, DestinationPropertyService props)
     {
         _db = db;
         _env = env;
+        _action = action;
+        _props = props;
     }
 
     public async Task<IActionResult> Dashboard()
     {
-        var list = await _db.Destinations.AsNoTracking().OrderBy(d => d.Name).ToListAsync();
-        return View(list);
+        var list = await _db.Destinations.AsNoTracking().ToListAsync();
+        return View(new DestinationCollection(list));
     }
 
     [HttpGet]
@@ -42,11 +49,14 @@ public class AdminController : Controller
 
         if (!ModelState.IsValid)
         {
+            DeleteUploadedImage(path);
             await LoadLookupsAsync(selectedCategoryIds, selectedFacilityIds);
             return View(model);
         }
 
+        _props.Normalize(model);
         if (path != null) model.ImageUrl = path;
+
         await SyncRelationsAsync(model, selectedCategoryIds, selectedFacilityIds);
         _db.Destinations.Add(model);
         await _db.SaveChangesAsync();
@@ -84,31 +94,19 @@ public class AdminController : Controller
 
         if (!ModelState.IsValid)
         {
+            DeleteUploadedImage(path);
             await LoadLookupsAsync(selectedCategoryIds, selectedFacilityIds);
             return View(model);
         }
 
         var oldImage = d.ImageUrl;
-        d.Name = model.Name;
-        d.Description = model.Description;
-        d.Height = model.Height;
-        d.Region = model.Region;
-        d.Address = model.Address;
-        d.TicketPrice = model.TicketPrice;
-        d.OpeningHours = model.OpeningHours;
-        d.MapsUrl = model.MapsUrl;
-        d.Difficulty = model.Difficulty;
-        d.IsActive = model.IsActive;
+        _props.CopyEditableFields(d, model);
         d.ImageUrl = path ?? model.ImageUrl;
 
         await SyncRelationsAsync(d, selectedCategoryIds, selectedFacilityIds);
         await _db.SaveChangesAsync();
 
-        if (path != null && oldImage != null && oldImage.StartsWith("/images/destinasi/"))
-        {
-            var oldFile = Path.Combine(_env.WebRootPath, oldImage.TrimStart('/').Replace('/', Path.DirectorySeparatorChar));
-            if (System.IO.File.Exists(oldFile)) System.IO.File.Delete(oldFile);
-        }
+        if (path != null) DeleteUploadedImage(oldImage);
 
         TempData["Success"] = $"Perubahan “{d.Name}” berhasil disimpan.";
         return RedirectToAction(nameof(Dashboard));
@@ -120,10 +118,10 @@ public class AdminController : Controller
         var d = await _db.Destinations.FindAsync(id);
         if (d == null) return NotFound();
 
-        d.IsActive = !d.IsActive;
+        var isActive = _action.Toggle(d);
         await _db.SaveChangesAsync();
 
-        TempData["Success"] = $"“{d.Name}” sekarang {(d.IsActive ? "aktif" : "nonaktif")}.";
+        TempData["Success"] = $"“{d.Name}” sekarang {(isActive ? "aktif" : "nonaktif")}.";
         return RedirectToAction(nameof(Dashboard));
     }
 
@@ -168,5 +166,13 @@ public class AdminController : Controller
         await using var fs = System.IO.File.Create(Path.Combine(dir, name));
         await file.CopyToAsync(fs);
         return ($"/images/destinasi/{name}", null);
+    }
+
+    private void DeleteUploadedImage(string? url)
+    {
+        if (url == null || !url.StartsWith("/images/destinasi/")) return;
+
+        var file = Path.Combine(_env.WebRootPath, url.TrimStart('/').Replace('/', Path.DirectorySeparatorChar));
+        if (System.IO.File.Exists(file)) System.IO.File.Delete(file);
     }
 }

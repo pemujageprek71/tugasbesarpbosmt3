@@ -7,20 +7,21 @@
 <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>@ViewData["Title"] – Jelajah Gunung Jabar</title>
+    <title>@ViewData["Title"] – Jelajah</title>
     <meta name="description" content="@(ViewData["Description"] ?? "Platform informasi wisata gunung dan kawasan pegunungan di Jawa Barat.")" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@300;400;600;700&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <script>document.documentElement.classList.add('js')</script>
     @await RenderSectionAsync("Styles", required: false)
 </head>
-<body>
+<body class="@ViewData["BodyClass"]">
     <header class="site-header">
         <div class="container header-inner">
             <a class="brand" asp-controller="Home" asp-action="Index">
                 <partial name="_Icon" model='"mountain"' />
-                <span>Jelajah<br />Gunung Jabar</span>
+                <span>Jelajah</span>
             </a>
             <button class="nav-toggle" type="button" aria-controls="main-nav" aria-expanded="false" aria-label="Buka menu">
                 <partial name="_Icon" model='"menu"' />
@@ -35,13 +36,24 @@
                     <a class="btn btn-green btn-sm" asp-controller="Admin" asp-action="Dashboard">Dashboard Admin</a>
                     <form class="logout-form" asp-controller="Account" asp-action="Logout" method="post"><button class="btn btn-light btn-sm" type="submit">Keluar</button></form>
                 }
+                else if (User.Identity?.IsAuthenticated == true)
+                {
+                    <span class="nav-user">@User.Identity.Name</span>
+                    <form class="logout-form" asp-controller="Account" asp-action="Logout" method="post"><button class="btn btn-light btn-sm" type="submit">Keluar</button></form>
+                }
                 else
                 {
-                    <a class="btn btn-brown btn-sm" asp-controller="Account" asp-action="Login">Masuk</a>
+                    <a class="nav-link @Active("Account")" asp-controller="Account" asp-action="Login">Masuk</a>
+                    <a class="btn btn-brown btn-sm" asp-controller="Account" asp-action="Register">Daftar</a>
                 }
             </nav>
         </div>
     </header>
+
+    @if (TempData["Success"] is string toast)
+    {
+        <div class="toast" role="status" data-toast><span>@toast</span><button type="button" aria-label="Tutup">&times;</button></div>
+    }
 
     <main>@RenderBody()</main>
 
@@ -49,7 +61,7 @@
         <div class="container">
             <div class="footer-grid">
                 <div>
-                    <a class="brand" asp-controller="Home" asp-action="Index"><partial name="_Icon" model='"mountain"' /><span>Jelajah<br />Gunung Jabar</span></a>
+                    <a class="brand" asp-controller="Home" asp-action="Index"><partial name="_Icon" model='"mountain"' /><span>Jelajah</span></a>
                     <p>Platform informasi wisata gunung dan kawasan pegunungan di Jawa Barat: hiking, camping, wisata kawah, sunrise &amp; panorama, hingga rekreasi pegunungan.</p>
                 </div>
                 <div>
@@ -64,11 +76,12 @@
                     <a href="https://www.google.com/maps" target="_blank" rel="noopener noreferrer">Google Maps</a>
                 </div>
             </div>
-            <p class="footer-note">© @DateTime.Now.Year Jelajah Gunung Jabar. Situs ini bersifat informasi, bukan marketplace dan tidak memproses pemesanan atau pembayaran. Harga, jam operasional, dan akses dapat berubah; periksa kembali sebelum berkunjung.</p>
+            <p class="footer-note">© @DateTime.Now.Year Jelajah. Situs ini bersifat informasi, bukan marketplace dan tidak memproses pemesanan atau pembayaran. Harga, jam operasional, dan akses dapat berubah; periksa kembali sebelum berkunjung.</p>
         </div>
     </footer>
 
-    <script src="~/js/site.js" asp-append-version="true"></script>
+    <script src="https://cdn.jsdelivr.net/npm/lenis@1.1.18/dist/lenis.min.js" defer></script>
+    <script src="~/js/site.js" asp-append-version="true" defer></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

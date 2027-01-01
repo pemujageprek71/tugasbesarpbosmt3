@@ -1,4 +1,4 @@
-@model IEnumerable<Destination>
+@model PageResult<Destination>
 @{
     ViewData["Title"] = "Katalog Destinasi";
     ViewData["Description"] = "Cari dan filter destinasi gunung di Jawa Barat berdasarkan nama, wilayah, dan aktivitas.";
@@ -7,7 +7,7 @@
     var category = Context.Request.Query["category"].ToString();
     var regions = ViewBag.Regions as IEnumerable<string> ?? Enumerable.Empty<string>();
     var categories = (ViewBag.Categories as IEnumerable<Category>) ?? Enumerable.Empty<Category>();
-    var list = Model.ToList();
+    var list = Model.Items;
     var filtered = !string.IsNullOrWhiteSpace(q + region + category);
 }
 
@@ -52,7 +52,8 @@
         </div>
 
         <div class="result-info">
-            <span><strong>@list.Count</strong> destinasi ditemukan@(string.IsNullOrWhiteSpace(q) ? "" : $" untuk “{q}”")</span>
+            <span><strong>@Model.TotalItems</strong> destinasi ditemukan@(string.IsNullOrWhiteSpace(q) ? "" : $" untuk “{q}”")</span>
+            @if (Model.TotalPages > 1) { <span class="muted">Halaman @Model.CurrentPage dari @Model.TotalPages</span> }
         </div>
 
         @if (list.Any())
@@ -60,6 +61,29 @@
             <div class="grid catalog-grid">
                 @foreach (var d in list) { <partial name="_DestinationCard" model="d" /> }
             </div>
+
+            @if (Model.TotalPages > 1)
+            {
+                <nav class="pager" aria-label="Halaman katalog">
+                    @if (Model.HasPrevious)
+                    {
+                        <a asp-action="Index" asp-route-q="@q" asp-route-region="@region" asp-route-category="@category" asp-route-page="@(Model.CurrentPage - 1)" aria-label="Sebelumnya">‹</a>
+                    }
+                    else { <span class="disabled">‹</span> }
+
+                    @for (var i = 1; i <= Model.TotalPages; i++)
+                    {
+                        if (i == Model.CurrentPage) { <span class="current" aria-current="page">@i</span> }
+                        else { <a asp-action="Index" asp-route-q="@q" asp-route-region="@region" asp-route-category="@category" asp-route-page="@i">@i</a> }
+                    }
+
+                    @if (Model.HasNext)
+                    {
+                        <a asp-action="Index" asp-route-q="@q" asp-route-region="@region" asp-route-category="@category" asp-route-page="@(Model.CurrentPage + 1)" aria-label="Berikutnya">›</a>
+                    }
+                    else { <span class="disabled">›</span> }
+                </nav>
+            }
         }
         else
         {

@@ -1,4 +1,4 @@
-﻿using TA_sem3.Models;
+using TA_sem3.Models;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -7,6 +7,7 @@ namespace TA_sem3.Data;
 public static class SeedData
 {
     public const string AdminRole = "Admin";
+    public const string UserRole = "User";
     public const string AdminEmail = "admin@jelajahgunung.id";
     public const string AdminPassword = "Admin@12345";   // GANTI setelah login pertama / sebelum deploy
 
@@ -18,15 +19,20 @@ public static class SeedData
         // ---- Role & akun admin ----
         var roles = sp.GetRequiredService<RoleManager<IdentityRole>>();
         var users = sp.GetRequiredService<UserManager<IdentityUser>>();
-        if (!await roles.RoleExistsAsync(AdminRole))
-            await roles.CreateAsync(new IdentityRole(AdminRole));
+        foreach (var role in new[] { AdminRole, UserRole })
+            if (!await roles.RoleExistsAsync(role))
+                await roles.CreateAsync(new IdentityRole(role));
 
-        if (await users.FindByEmailAsync(AdminEmail) == null)
+        var admin = await users.FindByEmailAsync(AdminEmail);
+        if (admin == null)
         {
-            var admin = new IdentityUser { UserName = AdminEmail, Email = AdminEmail, EmailConfirmed = true };
+            admin = new IdentityUser { UserName = AdminEmail, Email = AdminEmail, EmailConfirmed = true };
             var result = await users.CreateAsync(admin, AdminPassword);
-            if (result.Succeeded) await users.AddToRoleAsync(admin, AdminRole);
+            if (!result.Succeeded)
+                throw new InvalidOperationException("Gagal membuat akun admin: " + string.Join(", ", result.Errors.Select(e => e.Description)));
         }
+        if (!await users.IsInRoleAsync(admin, AdminRole))
+            await users.AddToRoleAsync(admin, AdminRole);
 
         // ---- Kategori & fasilitas ----
         if (!await db.Categories.AnyAsync())

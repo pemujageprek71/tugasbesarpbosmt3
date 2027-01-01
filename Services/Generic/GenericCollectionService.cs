@@ -1,70 +1,44 @@
-using TA_sem3.Models;
+namespace TA_sem3.Services.Generic;
 
-namespace TA_sem3.Services.Generic
+// Hasil pagination untuk tipe apa pun
+public class PageResult<T>
 {
-    // Hasil pagination generic
-    public class PageResult<T>
+    public List<T> Items { get; set; } = new();
+    public int TotalItems { get; set; }
+    public int CurrentPage { get; set; }
+    public int PageSize { get; set; }
+
+    public int TotalPages => PageSize > 0 ? (int)Math.Ceiling((double)TotalItems / PageSize) : 0;
+    public bool HasPrevious => CurrentPage > 1;
+    public bool HasNext => CurrentPage < TotalPages;
+}
+
+public class GenericCollectionService<T>
+{
+    private readonly List<T> _data;
+
+    public GenericCollectionService(IEnumerable<T> items)
     {
-        public List<T> Items { get; set; } = new();
-
-        public int TotalItems { get; set; }
-
-        public int CurrentPage { get; set; }
-
-        public int PageSize { get; set; }
-
-        public int TotalPages =>
-            (int)Math.Ceiling(
-                (double)TotalItems / PageSize);
+        _data = items.ToList();
     }
 
-    // Generic service
-    public class GenericCollectionService<T>
+    public IEnumerable<T> GetAll() => _data;
+
+    public IEnumerable<T> Filter(Func<T, bool> predicate) => _data.Where(predicate);
+
+    public PageResult<T> GetPage(int page, int pageSize)
     {
-        private readonly IEnumerable<T> data;
+        if (pageSize < 1) pageSize = 10;
 
-        public GenericCollectionService(IEnumerable<T> items)
+        var totalPages = Math.Max(1, (int)Math.Ceiling((double)_data.Count / pageSize));
+        page = Math.Clamp(page, 1, totalPages);
+
+        return new PageResult<T>
         {
-            data = items;
-        }
-
-        // Mengambil semua data
-        public IEnumerable<T> GetAll()
-        {
-            return data;
-        }
-
-        // Filter berdasarkan kondisi
-        public IEnumerable<T> Filter(
-            Func<T, bool> predicate)
-        {
-            return data.Where(predicate);
-        }
-
-        // Pagination
-        public PageResult<T> GetPage(
-            int page,
-            int pageSize)
-        {
-            if (page < 1)
-                page = 1;
-
-            if (pageSize < 1)
-                pageSize = 10;
-
-            var items = data.ToList();
-
-            return new PageResult<T>
-            {
-                Items = items
-                    .Skip((page - 1) * pageSize)
-                    .Take(pageSize)
-                    .ToList(),
-
-                TotalItems = items.Count,
-                CurrentPage = page,
-                PageSize = pageSize
-            };
-        }
+            Items = _data.Skip((page - 1) * pageSize).Take(pageSize).ToList(),
+            TotalItems = _data.Count,
+            CurrentPage = page,
+            PageSize = pageSize
+        };
     }
 }

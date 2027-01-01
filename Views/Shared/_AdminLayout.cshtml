@@ -8,17 +8,17 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="robots" content="noindex" />
-    <title>@ViewData["Title"] – Admin Jelajah Gunung Jabar</title>
+    <title>@ViewData["Title"] – Admin Jelajah</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Montserrat:wght@300;400;600;700&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
     @await RenderSectionAsync("Styles", required: false)
 </head>
 <body class="admin-body">
     <div class="admin">
         <aside class="sidebar" aria-label="Menu admin">
-            <a class="brand" asp-controller="Home" asp-action="Index"><partial name="_Icon" model='"mountain"' /><span>Jelajah<br />Gunung Jabar</span></a>
+            <a class="brand" asp-controller="Home" asp-action="Index"><partial name="_Icon" model='"mountain"' /><span>Jelajah</span></a>
             <nav class="side-nav">
                 <a class="@Active("Dashboard")" asp-controller="Admin" asp-action="Dashboard"><partial name="_Icon" model='"grid"' /> Dashboard</a>
                 <a class="@Active("Create","Edit")" asp-controller="Admin" asp-action="Create"><partial name="_Icon" model='"plus"' /> Tambah Destinasi</a>

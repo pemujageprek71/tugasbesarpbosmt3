@@ -1,4 +1,8 @@
-﻿using TA_sem3.Data;
+using TA_sem3.Data;
+using TA_sem3.Models;
+using TA_sem3.Services.Filters;
+using TA_sem3.Services.Generic;
+using TA_sem3.Services.Interfaces;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -6,28 +10,41 @@ namespace TA_sem3.Controllers;
 
 public class DestinationsController : Controller
 {
+    private const int PageSize = 9;
+
     private readonly ApplicationDbContext _db;
-    public DestinationsController(ApplicationDbContext db) => _db = db;
+    private readonly IDestinationAction _action;
+    private readonly DestinationFilterDictionary _filters;
 
-    // Katalog: pencarian nama + filter wilayah + filter kategori aktivitas
-    public async Task<IActionResult> Index(string? q, string? region, string? category)
+    public DestinationsController(ApplicationDbContext db, IDestinationAction action, DestinationFilterDictionary filters)
     {
-        var query = _db.Destinations.AsNoTracking()
+        _db = db;
+        _action = action;
+        _filters = filters;
+    }
+
+    // Katalog: pencarian nama + filter wilayah & kategori + pagination
+    public async Task<IActionResult> Index(string? q, string? region, string? category, int page = 1)
+    {
+        var active = await _db.Destinations.AsNoTracking()
             .Include(d => d.DestinationCategories).ThenInclude(dc => dc.Category)
-            .Where(d => d.IsActive);
+            .Where(d => d.IsActive)
+            .OrderBy(d => d.Name)
+            .ToListAsync();
 
-        if (!string.IsNullOrWhiteSpace(q))
-            query = query.Where(d => d.Name.Contains(q.Trim()));
-        if (!string.IsNullOrWhiteSpace(region))
-            query = query.Where(d => d.Region == region);
-        if (!string.IsNullOrWhiteSpace(category))
-            query = query.Where(d => d.DestinationCategories.Any(dc => dc.Category.CategoryName == category));
+        var result = _action.Search(active, q);
+        result = _filters.Apply(result, new Dictionary<string, string?>
+        {
+            ["region"] = region,
+            ["category"] = category
+        });
 
-        ViewBag.Regions = await _db.Destinations.Where(d => d.IsActive)
-            .Select(d => d.Region).Distinct().OrderBy(r => r).ToListAsync();
+        var paged = new GenericCollectionService<Destination>(result).GetPage(page, PageSize);
+
+        ViewBag.Regions = active.Select(d => d.Region).Distinct().OrderBy(r => r).ToList();
         ViewBag.Categories = await _db.Categories.AsNoTracking().OrderBy(c => c.CategoryId).ToListAsync();
 
-        return View(await query.OrderBy(d => d.Name).ToListAsync());
+        return View(paged);
     }
 
     public async Task<IActionResult> Details(int id)

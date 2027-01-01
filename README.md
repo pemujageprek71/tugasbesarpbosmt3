@@ -1,58 +1,35 @@
-<<<<<<< HEAD
-# Jelajah Gunung Jabar - Paket UI (Razor View + CSS + JS)
+# Jelajah
 
-Hanya View, CSS, JS, dan 1 gambar placeholder. Tidak ada project, Model, atau database baru.
-Salin folder `Views/` dan `wwwroot/` ke project ASP.NET Core MVC yang sudah ada (gabungkan folder).
+Tugas besar Pemrograman II (PBO) — website katalog wisata gunung di Jawa Barat.
+ASP.NET Core MVC (.NET 10), Entity Framework Core + SQL Server, ASP.NET Core Identity.
 
-## Lokasi file
-| File | Fungsi |
+Cara menjalankan: lihat [SETUP.md](SETUP.md).
+
+## Fitur
+- Beranda dengan destinasi unggulan
+- Katalog: cari nama, filter wilayah & aktivitas, pagination
+- Detail destinasi (kategori, fasilitas, tautan Google Maps, destinasi terkait)
+- Panel admin: dashboard statistik, tambah/edit destinasi, upload foto, aktif/nonaktifkan
+
+## Struktur
+| Folder | Isi |
 |---|---|
-| Views/Shared/_Layout.cshtml | Layout publik (header, footer) |
-| Views/Shared/_AdminLayout.cshtml | Layout admin (sidebar) |
-| Views/Shared/_DestinationCard.cshtml | Partial card destinasi |
-| Views/Shared/_Icon.cshtml | Partial ikon SVG |
-| Views/Home/Index.cshtml | 1. Homepage |
-| Views/Destinations/Index.cshtml | 2. Katalog + pencarian + filter |
-| Views/Destinations/Details.cshtml | 3. Detail destinasi |
-| Views/Admin/Dashboard.cshtml | 4. Dashboard admin |
-| Views/Admin/_DestinationForm.cshtml | Partial form |
-| Views/Admin/Create.cshtml, Edit.cshtml | 5. Form tambah / edit |
-| wwwroot/css/site.css, wwwroot/js/site.js | Gaya & interaksi |
-| wwwroot/images/placeholder-gunung.svg | Fallback foto |
+| `Models/` | `Destination`, `Category`, `Facility`, tabel penghubung `DestinationCategory`, `DestinationFacility` |
+| `Data/` | `ApplicationDbContext`, `SeedData` (admin, kategori, fasilitas, destinasi contoh) |
+| `Services/` | Lapisan logika yang menerapkan konsep PBO (tabel di bawah) |
+| `Controllers/` | `Home`, `Destinations`, `Account`, `Admin` |
+| `Views/`, `wwwroot/` | Tampilan Razor, CSS, JS |
 
-Siapkan foto sendiri (berlisensi): `wwwroot/images/hero-gunung.jpg` (hero) dan `wwwroot/images/cta-camping.jpg` (banner). Jika belum ada, tampil gradasi hijau.
-
-## Asumsi (sesuaikan bila beda)
-1. Tambahkan di `Views/_ViewImports.cshtml`: `@using NamaProjectAnda.Models`
-2. Model sesuai PRD bagian 13: `Destination` (DestinationId, Name, Description, Height, Region, Address, TicketPrice, OpeningHours, ImageUrl, MapsUrl, Difficulty, IsActive, DestinationCategories, DestinationFacilities), `Category` (CategoryId, CategoryName), `Facility` (FacilityId, FacilityName), join entity `DestinationCategory.Category` dan `DestinationFacility.Facility`. Jika nama properti navigasi berbeda, ganti di `_DestinationCard`, `Details`.
-3. Controller: `HomeController.Index`, `DestinationsController.Index/Details`, `AdminController.Dashboard/Create/Edit/ToggleActive`. Jika nama berbeda, ubah `asp-controller` / `asp-action`.
-4. `Difficulty` bertipe string. Foto bisa diunggah (`imageFile`) atau diisi lewat `ImageUrl`.
-5. Link "Masuk" di `_Layout` mengarah ke `~/Identity/Account/Login`; ganti sesuai proyek.
-
-## Data yang dibaca View (dari controller yang sudah ada)
-| View | @model | ViewBag |
+## Penerapan konsep PBO
+| Konsep | File | Dipakai di |
 |---|---|---|
-| Home/Index | IEnumerable<Destination> (aktif) | Regions (List<string>), Categories (IEnumerable<Category>) |
-| Destinations/Index | IEnumerable<Destination> (sudah terfilter, aktif) | Regions, Categories |
-| Destinations/Details | Destination (+ Include kategori, fasilitas) | Related (opsional) |
-| Admin/Dashboard | IEnumerable<Destination> (semua) | - |
-| Admin/Create, Edit | Destination | Regions, Categories, Facilities, SelectedCategoryIds, SelectedFacilityIds (IEnumerable<int>) |
+| Interface | `Services/Interfaces/IDestinationAction.cs` | Disuntik ke `DestinationsController` & `AdminController` lewat DI |
+| Abstract class | `Services/Base/ContentActionBase.cs`, `DestinationCollectionBase` | Induk `DestinationActionService` & `DestinationCollection` |
+| Inheritance + polymorphism | `DestinationActionService` (override `Execute`), `DestinationCollection` (override `GetItems`) | Pencarian katalog, statistik dashboard |
+| Encapsulation | `Services/DestinationPropertyService.cs` | Validasi & normalisasi nama/wilayah saat tambah/edit |
+| Collection | `Services/Collections/DestinationCollection.cs` | Destinasi unggulan (beranda), statistik & urutan (dashboard) |
+| Dictionary + delegate | `Services/Filters/DestinationFilterDictionary.cs` | Filter wilayah & kategori di katalog |
+| Generic | `Services/Generic/GenericCollectionService.cs` (`GenericCollectionService<T>`, `PageResult<T>`) | Pagination katalog |
 
-Form mengirim: field Destination, `int[] selectedCategoryIds`, `int[] selectedFacilityIds`, `IFormFile imageFile`.
-Query katalog: `q`, `region`, `category` (CategoryName). ToggleActive: POST `Admin/ToggleActive/{id}` (antiforgery otomatis).
-
-Contoh filter katalog:
-```csharp
-var query = _context.Destinations
-    .Include(d => d.DestinationCategories).ThenInclude(dc => dc.Category)
-    .Where(d => d.IsActive);
-if (!string.IsNullOrWhiteSpace(q)) query = query.Where(d => d.Name.Contains(q));
-if (!string.IsNullOrWhiteSpace(region)) query = query.Where(d => d.Region == region);
-if (!string.IsNullOrWhiteSpace(category))
-    query = query.Where(d => d.DestinationCategories.Any(dc => dc.Category.CategoryName == category));
-```
-Lindungi AdminController dengan `[Authorize(Roles = "Admin")]`.
-=======
-# tugasbesarpbosmt3
-Tugas besar Pemrograman II
->>>>>>> ef626d322aad4cb34e064a93303715aeb4f5118f
+## Akun admin awal
+`admin@jelajahgunung.id` / `Admin@12345` — ubah di `Data/SeedData.cs` sebelum deploy.

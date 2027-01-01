@@ -1,69 +1,49 @@
-﻿using TA_sem3.Models;
+using System.Collections;
+using TA_sem3.Models;
 
-namespace TA_sem3.Services.Collections
+namespace TA_sem3.Services.Collections;
+
+// Abstract class pembungkus List<Destination>
+public abstract class DestinationCollectionBase : IEnumerable<Destination>
 {
-    // Abstract class
-    public abstract class DestinationCollectionBase
+    protected readonly List<Destination> destinations;
+
+    protected DestinationCollectionBase(IEnumerable<Destination> data)
     {
-        protected List<Destination> destinations;
-
-        public DestinationCollectionBase(
-            IEnumerable<Destination> data)
-        {
-            destinations = data.ToList();
-        }
-
-        // Abstract method
-        public abstract IEnumerable<Destination> GetItems();
-
-        // Mengambil seluruh destinasi
-        public int GetTotal()
-        {
-            return destinations.Count;
-        }
-
-        // Mengambil destinasi aktif
-        public IEnumerable<Destination> GetActive()
-        {
-            return destinations.Where(d => d.IsActive);
-        }
+        destinations = data.ToList();
     }
 
-    // Class turunan
-    public class DestinationCollection
-        : DestinationCollectionBase
-    {
-        public DestinationCollection(
-            IEnumerable<Destination> data)
-            : base(data)
-        {
-        }
+    public abstract IEnumerable<Destination> GetItems();
 
-        public override IEnumerable<Destination> GetItems()
-        {
-            return destinations;
-        }
+    public int GetTotal() => destinations.Count;
 
-        // Filter berdasarkan wilayah
-        public IEnumerable<Destination> GetByRegion(
-            string region)
-        {
-            return destinations.Where(d =>
-                d.Region.Equals(
-                    region,
-                    StringComparison.OrdinalIgnoreCase));
-        }
+    public IEnumerable<Destination> GetActive() => destinations.Where(d => d.IsActive);
 
-        // Mengambil destinasi unggulan
-        public IEnumerable<Destination> GetFeatured(int limit)
-        {
-            return GetActive().Take(limit);
-        }
+    public IEnumerator<Destination> GetEnumerator() => GetItems().GetEnumerator();
 
-        // Mengurutkan destinasi berdasarkan nama
-        public IEnumerable<Destination> SortByName()
-        {
-            return destinations.OrderBy(d => d.Name);
-        }
-    }
+    IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+}
+
+public class DestinationCollection : DestinationCollectionBase
+{
+    public DestinationCollection(IEnumerable<Destination> data) : base(data) { }
+
+    public override IEnumerable<Destination> GetItems() => destinations;
+
+    public int GetActiveCount() => GetActive().Count();
+
+    public int GetInactiveCount() => GetTotal() - GetActiveCount();
+
+    public int GetRegionCount() => destinations
+        .Select(d => d.Region)
+        .Where(r => !string.IsNullOrWhiteSpace(r))
+        .Distinct(StringComparer.OrdinalIgnoreCase)
+        .Count();
+
+    public IEnumerable<Destination> GetByRegion(string region)
+        => destinations.Where(d => d.Region.Equals(region, StringComparison.OrdinalIgnoreCase));
+
+    public IEnumerable<Destination> GetFeatured(int limit) => GetActive().Take(limit);
+
+    public IEnumerable<Destination> SortByName() => destinations.OrderBy(d => d.Name);
 }

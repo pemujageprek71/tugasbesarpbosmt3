@@ -1,6 +1,8 @@
+using TA_sem3.Data;
 using TA_sem3.Services;
 using TA_sem3.Services.Filters;
-using TA_sem3.Data;
+using TA_sem3.Services.Identity;
+using TA_sem3.Services.Interfaces;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 
@@ -15,8 +17,10 @@ builder.Services.AddIdentity<IdentityUser, IdentityRole>(o =>
 {
     o.SignIn.RequireConfirmedAccount = false;
     o.Password.RequiredLength = 8;
+    o.User.RequireUniqueEmail = true;
 })
     .AddEntityFrameworkStores<ApplicationDbContext>()
+    .AddErrorDescriber<IndonesianIdentityErrorDescriber>()
     .AddDefaultTokenProviders();
 
 builder.Services.ConfigureApplicationCookie(o =>
@@ -27,11 +31,10 @@ builder.Services.ConfigureApplicationCookie(o =>
 
 builder.Services.AddControllersWithViews();
 
+// Service PBO
+builder.Services.AddScoped<IDestinationAction, DestinationActionService>();
 builder.Services.AddScoped<DestinationPropertyService>();
-
-builder.Services.AddScoped<DestinationActionService>();
-
-builder.Services.AddScoped<DestinationFilterDictionary>();
+builder.Services.AddSingleton<DestinationFilterDictionary>();
 
 var app = builder.Build();
 
